@@ -9,4 +9,6 @@ import java.util.List;
 @Repository
 public interface JumunRepository extends JpaRepository<Jumun,Long> {
     List<Jumun> findByJumunIdIsIn(List<Long> idList);
+
+    Jumun searchByJumunId(long jumunId);
 }
