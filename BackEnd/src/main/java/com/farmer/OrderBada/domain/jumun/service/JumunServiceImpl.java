@@ -1,10 +1,10 @@
 package com.farmer.OrderBada.domain.jumun.service;
 
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
-import com.farmer.OrderBada.domain.jumun.model.entity.Jumun;
 import com.farmer.OrderBada.domain.jumun.model.entity.JumunDetail;
+import com.farmer.OrderBada.domain.jumun.model.entity.ShippingInfo;
 import com.farmer.OrderBada.domain.jumun.model.repository.JumunDetailRepository;
-import com.farmer.OrderBada.domain.jumun.model.repository.JumunRepository;
+import com.farmer.OrderBada.domain.jumun.model.repository.ShippingInfoRepository;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,16 +17,16 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class JumunServiceImpl implements JumunService {
-    @Autowired
-    JumunRepository jumunRepository;
 
     @Autowired
     JumunDetailRepository jumunDetailRepository;
+    @Autowired
+    ShippingInfoRepository shippingInfoRepository;
 
     @Override
     public List<ExcelDto> getJumunListForEmail(List<Long> idList) {
 
-        List<Jumun> list = jumunRepository.findByJumunIdIsIn(idList);
+        List<JumunDetail> list = jumunDetailRepository.findByJumunDetailIdIsIn(idList);
 
         List<ExcelDto> ret = list.stream().map(o -> ExcelDto.toDto(o)).collect(Collectors.toList());
 
@@ -36,42 +36,45 @@ public class JumunServiceImpl implements JumunService {
 
     @Override
     @Transactional
-    public boolean setTrackingNumber(long jumunId, List<String> trackingNumberList) throws SQLException {
+    public boolean setTrackingNumber(long jumunDetailId, List<String> trackingNumberList) throws SQLException {
         //주문번호로 주문 찾아와서 배송상태 상품준비중 -> 배송중 변경
-        setState(jumunId,"배송중");
+        try {
+            setState(jumunDetailId, "배송중");
+        }
+        catch(Exception e){
+            log.error("배송상태 변경 과정에서 오류 : jumunDetailId -> {}",jumunDetailId);
+        }
 
         //주문번호로 운송장 등록
 
         try{
             //해당하는 주문 찾기
-            Jumun jumun = jumunRepository.searchByJumunId(jumunId);
+            JumunDetail jumunDetail = jumunDetailRepository.searchByJumunDetailId(jumunDetailId);
 
-            JumunDetail jumunDetail;
+            ShippingInfo shippingInfo;
 
             //주문 당 박스 수에 맞춰서 운송장 번호 등록
             for(String trackingNumber : trackingNumberList){
-                jumunDetail = JumunDetail.builder().jumun(jumun).trackingNumber(trackingNumber).build();
+                shippingInfo = ShippingInfo.builder().jumunDetail(jumunDetail).trackingNumber(trackingNumber).build();
 
-                jumunDetailRepository.save(jumunDetail);
+                shippingInfoRepository.save(shippingInfo);
             }
         }
         catch(Exception e){
-            log.error("운송장번호 등록 과정에서 오류 : jumunId -> {}",jumunId);
+            log.error("운송장번호 등록 과정에서 오류 : jumunDetailId -> {}",jumunDetailId);
             return false;
         }
 
         return true;
     }
 
-    public boolean setState(long jumunId, String state) throws SQLException{
+    private void setState(long jumunDetailId, String state) throws SQLException{
         //주문번호로 주문 찾아와서 배송상태 변경
-        Jumun jumun = jumunRepository.searchByJumunId(jumunId);
+        JumunDetail jumunDetail = jumunDetailRepository.searchByJumunDetailId(jumunDetailId);
 
-        jumun.setState(state);
+        jumunDetail.setState(state);
 
-        jumunRepository.save(jumun);
-
-        return true;
+        jumunDetailRepository.save(jumunDetail);
     }
 
 }
