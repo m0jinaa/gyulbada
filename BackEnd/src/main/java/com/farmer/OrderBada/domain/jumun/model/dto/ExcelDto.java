@@ -1,6 +1,6 @@
 package com.farmer.OrderBada.domain.jumun.model.dto;
 
-import com.farmer.OrderBada.domain.jumun.model.entity.Jumun;
+import com.farmer.OrderBada.domain.jumun.model.entity.JumunDetail;
 import lombok.*;
 
 @ToString
@@ -22,16 +22,16 @@ public class ExcelDto {
     String shippingMessage;
 
 
-    public static ExcelDto toDto(Jumun jumun){
-        return ExcelDto.builder().receiverName(jumun.getReceiverName())
-                .receiverPhone(jumun.getReceiverContact())
-                .receiverAddress(jumun.getReceiverAddress()+" "+ jumun.getReceiverAddressDetail())
-                .senderName(jumun.getSenderName())
-                .senderPhone(jumun.getSenderContact())
-                .senderAddress(jumun.getSenderAddress()+" "+ jumun.getSenderAddressDetail())
-                .productName(jumun.getProduct().getName())
-                .productAmount(jumun.getAmount())
-                .shippingMessage(jumun.getShippingMessage())
+    public static ExcelDto toDto(JumunDetail jumunDetail){
+        return ExcelDto.builder().receiverName(jumunDetail.getReceiverName())
+                .receiverPhone(jumunDetail.getReceiverContact())
+                .receiverAddress(jumunDetail.getReceiverAddress()+" "+ jumunDetail.getReceiverAddressDetail())
+                .senderName(jumunDetail.getSenderName())
+                .senderPhone(jumunDetail.getSenderContact())
+                .senderAddress(jumunDetail.getSenderAddress()+" "+ jumunDetail.getSenderAddressDetail())
+                .productName(jumunDetail.getProduct().getName())
+                .productAmount(jumunDetail.getAmount())
+                .shippingMessage(jumunDetail.getShippingMessage())
                 .build();
     }
 
