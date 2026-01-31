@@ -84,7 +84,7 @@ public class JumunController {
 
     @PutMapping("/{orderId}")
     public ResponseEntity<?> setTrackingNumber(@PathVariable long orderId, @RequestBody List<String> trackingNumberList){
-        log.info("운송장 번호 등록 시도 : {}",orderId, trackingNumberList);
+        log.info("운송장 번호 등록 시도 : orderId={}, trackingNumberList={}", orderId, trackingNumberList);
 
         Map<String,Object> resultMap = new HashMap<>();
         HttpStatus status;

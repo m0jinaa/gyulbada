@@ -36,4 +36,7 @@ out/
 ### VS Code ###
 .vscode/
 
-application.yml
+# 보안 관련 설정 파일 (Git에 업로드하지 않음)
+application-secret.yml
+**/application-secret.yml
+**/application-secret*.yml

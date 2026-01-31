@@ -1,14 +1,18 @@
 spring:
+  # 보안 설정 파일 자동 로드 (선택사항 - Spring Boot가 자동으로 로드함)
+  # config:
+  #   import: optional:file:./application-secret.yml
   mvc:
-#    path match:
-#      matching-strategy: ant_path_matcher
+  #    path match:
+  #      matching-strategy: ant_path_matcher
   application:
     name: OrderBada
   datasource:
     url: jdbc:mysql://localhost:3306/orderbada
     driver-class-name: com.mysql.cj.jdbc.Driver
-    username: root
-    password: audwls2212!
+    # 보안 정보는 application-secret.yml 또는 환경 변수로 설정
+    username: ${spring.datasource.username:${DB_USERNAME:root}}
+    password: ${spring.datasource.password:${DB_PASSWORD:}}
 
   jpa:
     open-in-view: false
@@ -20,9 +24,10 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    username: dontreply20230111@gmail.com
+    # 보안 정보는 application-secret.yml 또는 환경 변수로 설정
+    username: ${spring.mail.username:${MAIL_USERNAME:}}
     #2단계인증 설정 후 앱비밀번호 설정
-    password: mdyohccclqmzrcst
+    password: ${spring.mail.password:${MAIL_PASSWORD:}}
     properties:
       mail:
         smtp:
@@ -30,8 +35,6 @@ spring:
           timeout: 5000
           starttls:
             enable: true
-
-
 # swagger
 springdoc:
   override-with-generic-response: true
