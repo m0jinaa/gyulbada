@@ -1,0 +1,62 @@
+package com.farmer.OrderBada.domain.contact.controller;
+
+import com.farmer.OrderBada.domain.contact.model.dto.ContactDto;
+import com.farmer.OrderBada.domain.contact.service.ContactService;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@Slf4j
+@RestController
+@Tag(name = "Contact API", description = "Orderbada에서 필요한 연락처 관련 RESTAPI 명세를 제공")
+@RequestMapping("/contact")
+public class ContactController {
+    private static final String SUCCESS = "success";
+    private static final String FAIL = "fail";
+
+    @Autowired
+    ContactService contactService;
+
+    @PostMapping
+    public ResponseEntity<?> addContact(@RequestBody ContactDto contactDto){
+        log.info("저장하려는 연락처 : {}", contactDto);
+        Map<String, Object> resultMap = new HashMap<>();
+        HttpStatus status;
+
+        boolean saved;
+
+        try{
+            saved = contactService.addContact(contactDto);
+
+            if(saved){
+                log.info("연락처 저장 성공");
+                resultMap.put("message", SUCCESS);
+                status = HttpStatus.OK;
+            }
+            else{
+                log.info("연락처 저장 실패 : 중복 닉네임 존재");
+                resultMap.put("message", FAIL);
+                status = HttpStatus.ACCEPTED;
+            }
+        }
+        catch(Exception e){
+            e.printStackTrace();
+            log.error("연락처 저장 실패 : {}", e);
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        return new ResponseEntity<>(resultMap,status);
+    }
+
+
+}
