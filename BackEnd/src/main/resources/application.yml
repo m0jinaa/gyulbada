@@ -46,6 +46,6 @@ springdoc:
 #환경변수
 example:
   emailReceiver: mgin0527@naver.com
-  emailSender: dontreply20230111@gmail.com
+  emailSender: ${MAIL_USERNAME:${spring.mail.username:}}
   emailName: 고재덕
   emailContent: 이메일내용
