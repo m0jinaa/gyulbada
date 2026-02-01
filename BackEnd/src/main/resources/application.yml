@@ -1,7 +1,6 @@
 spring:
-  # 보안 설정 파일 자동 로드 (선택사항 - Spring Boot가 자동으로 로드함)
-  # config:
-  #   import: optional:file:./application-secret.yml
+  # application-secret.yml은 Spring Boot가 자동으로 로드합니다
+  # 보안 정보 우선순위: 환경 변수 > application-secret.yml > 기본값
   mvc:
   #    path match:
   #      matching-strategy: ant_path_matcher
@@ -10,9 +9,9 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/orderbada
     driver-class-name: com.mysql.cj.jdbc.Driver
-    # 보안 정보는 application-secret.yml 또는 환경 변수로 설정
-    username: ${spring.datasource.username:${DB_USERNAME:root}}
-    password: ${spring.datasource.password:${DB_PASSWORD:}}
+    # 보안 정보 우선순위: 환경 변수 > application-secret.yml > 기본값
+    username: ${DB_USERNAME:${spring.datasource.username:root}}
+    password: ${DB_PASSWORD:${spring.datasource.password:}}
 
   jpa:
     open-in-view: false
@@ -24,10 +23,10 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    # 보안 정보는 application-secret.yml 또는 환경 변수로 설정
-    username: ${spring.mail.username:${MAIL_USERNAME:}}
+    # 보안 정보 우선순위: 환경 변수 > application-secret.yml > 기본값
+    username: ${MAIL_USERNAME:${spring.mail.username:}}
     #2단계인증 설정 후 앱비밀번호 설정
-    password: ${spring.mail.password:${MAIL_PASSWORD:}}
+    password: ${MAIL_PASSWORD:${spring.mail.password:}}
     properties:
       mail:
         smtp:
@@ -47,6 +46,6 @@ springdoc:
 #환경변수
 example:
   emailReceiver: mgin0527@naver.com
-  emailSender: dontreply20230111@gmail.com
+  emailSender: ${MAIL_USERNAME:${spring.mail.username:}}
   emailName: 고재덕
   emailContent: 이메일내용
