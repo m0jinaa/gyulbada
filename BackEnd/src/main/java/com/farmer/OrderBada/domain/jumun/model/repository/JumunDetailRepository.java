@@ -7,7 +7,8 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface JumunDetailRepository extends JpaRepository<JumunDetail,Long> {
+public interface JumunDetailRepository extends JpaRepository<JumunDetail, Long> {
     List<JumunDetail> findByJumunDetailIdIsIn(List<Long> idList);
+
     JumunDetail searchByJumunDetailId(long jumunDetailId);
 }

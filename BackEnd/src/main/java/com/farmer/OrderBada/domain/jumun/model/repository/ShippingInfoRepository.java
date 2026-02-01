@@ -7,6 +7,6 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface ShippingInfoRepository extends JpaRepository<ShippingInfo,Long> {
-    List<ShippingInfo> findByJumunDetailId(long jumunDetailId);
+public interface ShippingInfoRepository extends JpaRepository<ShippingInfo, Long> {
+    List<ShippingInfo> findByJumunDetail_JumunDetailId(long jumunDetailId);
 }

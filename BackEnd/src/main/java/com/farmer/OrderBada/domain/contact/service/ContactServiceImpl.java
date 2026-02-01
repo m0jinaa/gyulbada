@@ -7,10 +7,12 @@ import com.farmer.OrderBada.domain.user.model.entity.User;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 import java.sql.SQLException;
+
 @Slf4j
 @Service
-public class ContactServiceImpl implements ContactService{
+public class ContactServiceImpl implements ContactService {
     @Autowired
     ContactRepository contactRepository;
 
@@ -24,7 +26,7 @@ public class ContactServiceImpl implements ContactService{
                 .build();
 
         // 동일한 유저가 같은 닉네임을 가진 연락처를 가지고 있다면 false return
-        if(contactRepository.existsContactByUserIdAndNickname(user.getUserId(),contactDto.getNickname())){
+        if (contactRepository.existsContactByUser_UserIdAndNickname(user.getUserId(), contactDto.getNickname())) {
             return false;
         }
 
@@ -39,7 +41,6 @@ public class ContactServiceImpl implements ContactService{
                 .build();
 
         contactRepository.save(contact);
-
 
         return true;
     }
