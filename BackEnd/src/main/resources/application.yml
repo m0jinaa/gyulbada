@@ -1,17 +1,19 @@
 spring:
-  # application-secret.yml은 Spring Boot가 자동으로 로드합니다
-  # 보안 정보 우선순위: 환경 변수 > application-secret.yml > 기본값
+  output:
+    ansi:
+      enabled: ALWAYS
+  # 보안 설정 파일 자동 로드 (선택사항 - Spring Boot가 자동으로 로드함)
+  config:
+    import: application-secret.yml
   mvc:
   #    path match:
   #      matching-strategy: ant_path_matcher
   application:
     name: OrderBada
   datasource:
-    url: jdbc:mysql://localhost:3306/orderbada
+    url: jdbc:mysql://localhost:3306/orderbada?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true
     driver-class-name: com.mysql.cj.jdbc.Driver
-    # 보안 정보 우선순위: 환경 변수 > application-secret.yml > 기본값
-    username: ${DB_USERNAME:${spring.datasource.username:root}}
-    password: ${DB_PASSWORD:${spring.datasource.password:}}
+    # 보안 정보는 application-secret.yml 또는 환경 변수로 설정
 
   jpa:
     open-in-view: false
@@ -23,10 +25,8 @@ spring:
   mail:
     host: smtp.gmail.com
     port: 587
-    # 보안 정보 우선순위: 환경 변수 > application-secret.yml > 기본값
-    username: ${MAIL_USERNAME:${spring.mail.username:}}
+    # 보안 정보는 application-secret.yml 또는 환경 변수로 설정
     #2단계인증 설정 후 앱비밀번호 설정
-    password: ${MAIL_PASSWORD:${spring.mail.password:}}
     properties:
       mail:
         smtp:

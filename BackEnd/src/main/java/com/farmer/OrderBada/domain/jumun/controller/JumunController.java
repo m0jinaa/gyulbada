@@ -33,8 +33,8 @@ public class JumunController {
     @Autowired
     private MailService mailService;
 
-    @Value("${example.emailGetter}")
-    private String emailGetter;
+    @Value("${example.emailReceiver}")
+    private String emailReceiver;
 
     @Value("${example.emailName}")
     private String emailName;
@@ -44,8 +44,8 @@ public class JumunController {
 
     @Operation(tags = "택배사로 메일 전송", description = "선택한 주문 목록을 엑셀로 만들어 택배사 이메일로 전송합니다.")
     @PostMapping("/email")
-    public ResponseEntity<?> sendEmail(@RequestBody List<Long> idList){
-        log.info("이메일로 보내고 싶은 주문 id : {}",idList);
+    public ResponseEntity<?> sendEmail(@RequestBody List<Long> idList) {
+        log.info("이메일로 보내고 싶은 주문 id : {}", idList);
         Map<String, Object> resultMap = new HashMap<>();
         HttpStatus status;
         boolean sent;
@@ -56,7 +56,7 @@ public class JumunController {
 
             MailDto mailDto = MailDto.builder()
                     .content(emailContent)
-                    .to(emailGetter)
+                    .to(emailReceiver)
                     .fromName(emailName)
                     .wb(wb)
                     .build();
@@ -83,27 +83,26 @@ public class JumunController {
     }
 
     @PutMapping("/{orderId}")
-    public ResponseEntity<?> setTrackingNumber(@PathVariable long orderId, @RequestBody List<String> trackingNumberList){
+    public ResponseEntity<?> setTrackingNumber(@PathVariable long orderId,
+            @RequestBody List<String> trackingNumberList) {
         log.info("운송장 번호 등록 시도 : orderId={}, trackingNumberList={}", orderId, trackingNumberList);
 
-        Map<String,Object> resultMap = new HashMap<>();
+        Map<String, Object> resultMap = new HashMap<>();
         HttpStatus status;
         boolean res;
-        try{
+        try {
             res = jumunService.setTrackingNumber(orderId, trackingNumberList);
 
-            if(res){
+            if (res) {
                 log.info("운송장 번호 등록 성공");
                 resultMap.put("message", SUCCESS);
                 status = HttpStatus.OK;
-            }
-            else{
+            } else {
                 log.error("운송장 번호 등록 과정에서 오류");
                 resultMap.put("message", FAIL);
                 status = HttpStatus.ACCEPTED;
             }
-        }
-        catch(Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
             log.error("운송장 번호 등록 실패 : {}", e);
             resultMap.put("message", e.getMessage());
