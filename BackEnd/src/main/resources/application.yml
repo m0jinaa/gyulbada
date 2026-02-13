@@ -4,15 +4,16 @@ spring:
       enabled: ALWAYS
   # 보안 설정 파일 자동 로드 (선택사항 - Spring Boot가 자동으로 로드함)
   config:
-    import: application-secret.yml
+    import: optional:classpath:application-secret.yml
   mvc:
-  #    path match:
-  #      matching-strategy: ant_path_matcher
+    pathmatch:
+      matching-strategy: ant_path_matcher
   application:
     name: OrderBada
   datasource:
     url: jdbc:mysql://localhost:3306/orderbada?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true
     driver-class-name: com.mysql.cj.jdbc.Driver
+
     # 보안 정보는 application-secret.yml 또는 환경 변수로 설정
 
   jpa:
@@ -49,3 +50,19 @@ example:
   emailSender: ${MAIL_USERNAME:${spring.mail.username:}}
   emailName: 고재덕
   emailContent: 이메일내용
+
+# JWT 설정 (Access 1일, Refresh 7일)
+jwt:
+  secret: ${JWT_SECRET:your-secret-key-must-be-at-least-32-characters-long-for-security}
+  access-token-validity-in-seconds: 86400 # 1일
+  refresh-token-validity-in-seconds: 604800 # 7일
+
+# OAuth2 (카카오 인가 코드 → 서버에서 토큰/유저조회)
+kakao:
+  client-id: ${KAKAO_CLIENT_ID:}
+  client-secret: ${KAKAO_CLIENT_SECRET:} # 보통 비워둠
+  redirect-uri: ${KAKAO_REDIRECT_URI:http://localhost:8080/auth/kakao}
+
+oauth2:
+  # 로그인 성공 후 프론트로 토큰/유저정보 전달 (리다이렉트 대신 JSON 응답을 사용하지만, 리다이렉트 URI를 남겨둡니다)
+  redirect-uri: ${OAUTH2_REDIRECT_URI:http://localhost:3000/auth}
