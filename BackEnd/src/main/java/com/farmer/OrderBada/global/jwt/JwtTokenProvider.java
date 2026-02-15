@@ -61,7 +61,9 @@ public class JwtTokenProvider {
 
     public boolean validateAccessToken(String token) {
         try {
+            log.debug("accessToken:{}", token);
             Claims claims = parseClaims(token);
+            log.debug("claims:{}", claims.toString());
             return "ACCESS".equals(claims.get("type"));
         } catch (JwtException | IllegalArgumentException e) {
             return false;

@@ -16,4 +16,6 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByIdOAuth2(String idOAuth2);
 
     boolean existsByIdOAuth2(String idOAuth2);
+
+    int deleteByUserId(long userId);
 }

@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/auth")
-@Tag(name = "Auth", description = "카카오 로그인 (인가 코드)")
+@Tag(name = "Auth", description = "카카오 회원가입 및 토큰 API")
 @Slf4j
 public class AuthController {
 
@@ -83,6 +83,7 @@ public class AuthController {
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .body(Map.of("accessToken", newAccessToken));
+
     }
 
     @Data
