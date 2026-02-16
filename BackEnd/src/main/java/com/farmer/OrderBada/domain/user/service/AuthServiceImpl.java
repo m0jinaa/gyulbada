@@ -36,11 +36,12 @@ public class AuthServiceImpl implements AuthService {
         // 2) 카카오 사용자 정보 조회
         var kakaoUser = kakaoOAuthService.getUserInfo(tokenResponse.getAccessToken());
 
+        String oauthId = "kakao_".concat(kakaoUser.id());
         // 3) 가입 or 조회
-        User user = userRepository.findByIdOAuth2(kakaoUser.id())
+        User user = userRepository.findByIdOAuth2(oauthId)
                 .orElseGet(() -> userRepository.save(User.builder()
-                        .idOAuth2("kakao_".concat(kakaoUser.id()))
-                        .name(kakaoUser.nickname() != null ? kakaoUser.nickname() : "kakao_".concat(kakaoUser.id()))
+                        .idOAuth2(oauthId)
+                        .name(kakaoUser.nickname() != null ? kakaoUser.nickname() : oauthId)
                         .role(DEFAULT_ROLE)
                         .build()));
 

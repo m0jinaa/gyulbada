@@ -59,12 +59,21 @@ public class JwtTokenProvider {
                 .compact();
     }
 
-    public boolean validateToken(String token) {
+    public boolean validateAccessToken(String token) {
         try {
-            parseClaims(token);
-            return true;
-        } catch (ExpiredJwtException e) {
+            log.debug("accessToken:{}", token);
+            Claims claims = parseClaims(token);
+            log.debug("claims:{}", claims.toString());
+            return "ACCESS".equals(claims.get("type"));
+        } catch (JwtException | IllegalArgumentException e) {
             return false;
+        }
+    }
+
+    public boolean validateRefreshToken(String token) {
+        try {
+            Claims claims = parseClaims(token);
+            return "REFRESH".equals(claims.get("type"));
         } catch (JwtException | IllegalArgumentException e) {
             return false;
         }
