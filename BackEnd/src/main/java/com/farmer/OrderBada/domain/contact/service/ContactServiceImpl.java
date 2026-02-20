@@ -4,29 +4,34 @@ import com.farmer.OrderBada.domain.contact.model.dto.ContactDto;
 import com.farmer.OrderBada.domain.contact.model.entity.Contact;
 import com.farmer.OrderBada.domain.contact.model.repository.ContactRepository;
 import com.farmer.OrderBada.domain.user.model.entity.User;
+import com.farmer.OrderBada.domain.user.service.UserService;
+
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.SQLException;
 
 @Slf4j
 @Service
 public class ContactServiceImpl implements ContactService {
+
     @Autowired
     ContactRepository contactRepository;
 
+    @Autowired
+    UserService userService;
+
     @Override
+    @Transactional
     public boolean addContact(ContactDto contactDto) throws SQLException {
-        // TODO: userService에 로그인한 유저 정보 알아오는 function 만들기
-        // User user = userService.getLoginUser();
-        // 현재는 임시로 하드코딩된 userId 사용 (실제 구현 시 제거 필요)
-        User user = User.builder()
-                .userId(1L)
-                .build();
+
+        User user = userService.getLoginedUser();
 
         // 동일한 유저가 같은 닉네임을 가진 연락처를 가지고 있다면 false return
-        if (contactRepository.existsContactByUser_UserIdAndNickname(user.getUserId(), contactDto.getNickname())) {
+        if (user == null || contactRepository.existsContactByUser_UserIdAndNickname(user.getUserId(),
+                contactDto.getNickname())) {
             return false;
         }
 

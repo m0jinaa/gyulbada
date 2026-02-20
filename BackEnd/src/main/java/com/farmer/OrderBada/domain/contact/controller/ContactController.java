@@ -27,36 +27,34 @@ public class ContactController {
     ContactService contactService;
 
     @PostMapping
-    public ResponseEntity<?> addContact(@RequestBody ContactDto contactDto){
+    @Tag(name = "연락처 저장 API", description = "주소록 정보 받아서 로그인 유저의 주소록으로 추가")
+    public ResponseEntity<?> addContact(@RequestBody ContactDto contactDto) {
         log.info("저장하려는 연락처 : {}", contactDto);
         Map<String, Object> resultMap = new HashMap<>();
         HttpStatus status;
 
         boolean saved;
 
-        try{
+        try {
             saved = contactService.addContact(contactDto);
 
-            if(saved){
+            if (saved) {
                 log.info("연락처 저장 성공");
                 resultMap.put("message", SUCCESS);
                 status = HttpStatus.OK;
-            }
-            else{
+            } else {
                 log.info("연락처 저장 실패 : 중복 닉네임 존재");
                 resultMap.put("message", FAIL);
                 status = HttpStatus.ACCEPTED;
             }
-        }
-        catch(Exception e){
+        } catch (Exception e) {
             e.printStackTrace();
             log.error("연락처 저장 실패 : {}", e);
             resultMap.put("message", e.getMessage());
             status = HttpStatus.INTERNAL_SERVER_ERROR;
         }
 
-        return new ResponseEntity<>(resultMap,status);
+        return new ResponseEntity<>(resultMap, status);
     }
-
 
 }
