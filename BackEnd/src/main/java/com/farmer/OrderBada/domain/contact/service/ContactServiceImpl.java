@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -48,5 +50,21 @@ public class ContactServiceImpl implements ContactService {
         contactRepository.save(contact);
 
         return true;
+    }
+
+    @Override
+    public List<ContactDto> getContacts() {
+        User user = userService.getLoginedUser();
+        long userId = user.getUserId();
+
+        log.info("회원번호 {}로 연락처 목록 조회하기", userId);
+        List<Contact> contacts = contactRepository.findByUser_UserId(userId);
+        List<ContactDto> list = new ArrayList<>();
+
+        log.info("연락처 Entity에서 Dto로 형태 변환");
+        contacts.forEach(c -> list.add(ContactDto.toDto(c)));
+
+        return list;
+
     }
 }
