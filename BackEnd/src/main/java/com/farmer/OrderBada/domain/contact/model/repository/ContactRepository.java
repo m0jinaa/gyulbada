@@ -12,4 +12,6 @@ public interface ContactRepository extends JpaRepository<Contact, Long> {
     boolean existsContactByUser_UserIdAndNickname(Long userId, String nickname);
 
     List<Contact> findByUser_UserId(long userId);
+
+    Contact findByUser_UserIdAndContactId(long userId, long contactId);
 }
