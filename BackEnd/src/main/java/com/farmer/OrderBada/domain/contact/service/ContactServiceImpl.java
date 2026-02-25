@@ -67,4 +67,40 @@ public class ContactServiceImpl implements ContactService {
         return list;
 
     }
+
+    @Override
+    @Transactional
+    public boolean modifyContact(ContactDto contactDto) {
+
+        boolean exist;
+
+        User user = userService.getLoginedUser();
+        long userId = user.getUserId();
+
+        Contact contact = contactRepository.findByUser_UserIdAndContactId(userId, contactDto.getContactId());
+
+        if (contact == null) {
+            log.info("로그인한 userId : {}는 contactId : {} 인 연락처가 없음");
+            return false;
+        } else {
+            log.info("로그인한 userId와 contactId를 가지는 연락처 존재");
+
+            exist = contactRepository.existsContactByUser_UserIdAndNickname(userId, contactDto.getNickname());
+
+            if (exist) {
+                log.info("닉네임 : {} 중복으로 수정 불가", contactDto.getNickname());
+                return false;
+            }
+
+            contact.setNickname(contactDto.getNickname());
+            contact.setName(contactDto.getName());
+            contact.setPhoneNumber1(contactDto.getPhoneNumber1());
+            contact.setPhoneNumber2(contactDto.getPhoneNumber2());
+            contact.setAddress(contactDto.getAddress());
+            contact.setAddressDetail(contactDto.getAddressDetail());
+
+            return contactRepository.save(contact) != null;
+        }
+
+    }
 }

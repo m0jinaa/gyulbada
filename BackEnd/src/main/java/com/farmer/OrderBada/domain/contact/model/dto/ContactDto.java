@@ -9,6 +9,8 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ContactDto {
+    long contactId;
+
     String nickname;
 
     String name;
@@ -23,6 +25,7 @@ public class ContactDto {
 
     public static ContactDto toDto(Contact contact) {
         return ContactDto.builder()
+                .contactId(contact.getContactId())
                 .nickname(contact.getNickname())
                 .name(contact.getName())
                 .phoneNumber1(contact.getPhoneNumber1())

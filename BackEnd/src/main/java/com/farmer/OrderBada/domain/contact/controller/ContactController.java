@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 @Slf4j
 @RestController
@@ -79,6 +81,31 @@ public class ContactController {
             log.error("연락처 저장 실패 : {}", e);
             resultMap.put("message", e.getMessage());
             status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
+
+    @PutMapping
+    public ResponseEntity<?> putMethodName(@RequestBody ContactDto contactDto) {
+        log.info("수정하고자하는 연락처 contactDto:{}", contactDto);
+        HttpStatus status;
+        Map<String, Object> resultMap = new HashMap<>();
+
+        try {
+            if (contactService.modifyContact(contactDto)) {
+                status = HttpStatus.OK;
+                resultMap.put("message", SUCCESS);
+            } else {
+                status = HttpStatus.ACCEPTED;
+                resultMap.put("message", FAIL);
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            log.error("연락처 수정 실패 ", e);
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+            resultMap.put("message", e.getMessage());
         }
 
         return new ResponseEntity<>(resultMap, status);

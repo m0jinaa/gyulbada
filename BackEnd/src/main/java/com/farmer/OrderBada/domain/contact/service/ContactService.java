@@ -9,4 +9,6 @@ public interface ContactService {
     boolean addContact(ContactDto contactDto) throws SQLException;
 
     List<ContactDto> getContacts();
+
+    boolean modifyContact(ContactDto contactDto);
 }
