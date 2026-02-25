@@ -21,7 +21,7 @@ public class ContactDto {
 
     String addressDetail;
 
-    public ContactDto toDto(Contact contact){
+    public static ContactDto toDto(Contact contact) {
         return ContactDto.builder()
                 .nickname(contact.getNickname())
                 .name(contact.getName())

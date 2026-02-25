@@ -7,12 +7,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -25,6 +27,31 @@ public class ContactController {
 
     @Autowired
     ContactService contactService;
+
+    @GetMapping
+    @Tag(name = "연락처 목록 조회 API", description = "로그인한 유저가 가지고 있는 연락처 목록 조회하기")
+    public ResponseEntity<?> getContacts() {
+        log.info("로그인한 유저의 연락처 목록 조회 시작");
+
+        Map<String, Object> resultMap = new HashMap<>();
+        HttpStatus status;
+
+        try {
+            List<ContactDto> list = contactService.getContacts();
+            log.info("연락처 목록 조회 성공");
+            resultMap.put("contactList", list);
+            resultMap.put("message", SUCCESS);
+            status = HttpStatus.OK;
+        } catch (Exception e) {
+            e.printStackTrace();
+            log.error("연락처 목록 조회 실패 : {}", e);
+            resultMap.put("message", FAIL);
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+
+    }
 
     @PostMapping
     @Tag(name = "연락처 저장 API", description = "주소록 정보 받아서 로그인 유저의 주소록으로 추가")
