@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -31,7 +32,7 @@ public class ContactController {
     ContactService contactService;
 
     @GetMapping
-    @Tag(name = "연락처 목록 조회 API", description = "로그인한 유저가 가지고 있는 연락처 목록 조회하기")
+    @Tag(name = "연락처 목록 조회 API", description = "로그인한 유저가 가지고 있는 연락처 목록 조회")
     public ResponseEntity<?> getContacts() {
         log.info("로그인한 유저의 연락처 목록 조회 시작");
 
@@ -87,7 +88,8 @@ public class ContactController {
     }
 
     @PutMapping
-    public ResponseEntity<?> putMethodName(@RequestBody ContactDto contactDto) {
+    @Tag(name = "연락처처 수정 API", description = "contactId와 userId 및 닉네임 중복 조회 후 수정")
+    public ResponseEntity<?> modifyContact(@RequestBody ContactDto contactDto) {
         log.info("수정하고자하는 연락처 contactDto:{}", contactDto);
         HttpStatus status;
         Map<String, Object> resultMap = new HashMap<>();
@@ -111,4 +113,33 @@ public class ContactController {
         return new ResponseEntity<>(resultMap, status);
     }
 
+    @DeleteMapping("/{contactId}")
+    @Tag(name = "연락처 삭제 API", description = "로그인된 userId와 contactId 검증 후  연락처 삭제")
+    public ResponseEntity<?> deleteContact(@PathVariable long contactId) {
+        log.info("삭제하고자하는 연락처 contactId: {}", contactId);
+
+        HttpStatus status;
+        Map<String, Object> resultMap = new HashMap<>();
+
+        try {
+            if (contactService.deleteContact(contactId)) {
+                log.info("연락처 삭제 성공 :{}", contactId);
+                status = HttpStatus.OK;
+                resultMap.put("message", SUCCESS);
+            } else {
+                log.info("연락처 삭제 실패");
+                status = HttpStatus.ACCEPTED;
+                resultMap.put("message", FAIL);
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            log.error("연락처 삭제 중 에러 발생", e);
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
 }
