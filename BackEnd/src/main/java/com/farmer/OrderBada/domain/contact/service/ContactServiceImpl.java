@@ -53,7 +53,7 @@ public class ContactServiceImpl implements ContactService {
     }
 
     @Override
-    public List<ContactDto> getContacts() {
+    public List<ContactDto> getContacts() throws SQLException {
         User user = userService.getLoginedUser();
         long userId = user.getUserId();
 
@@ -70,7 +70,7 @@ public class ContactServiceImpl implements ContactService {
 
     @Override
     @Transactional
-    public boolean modifyContact(ContactDto contactDto) {
+    public boolean modifyContact(ContactDto contactDto) throws SQLException {
 
         boolean exist;
 
@@ -100,6 +100,24 @@ public class ContactServiceImpl implements ContactService {
             contact.setAddressDetail(contactDto.getAddressDetail());
 
             return contactRepository.save(contact) != null;
+        }
+
+    }
+
+    @Override
+    public boolean deleteContact(long contactId) throws SQLException {
+        User user = userService.getLoginedUser();
+
+        long userId = user.getUserId();
+
+        Contact contact = contactRepository.findByUser_UserIdAndContactId(userId, contactId);
+
+        if (contact != null) {
+            log.info("삭제하고자하는 contactId:{}, userId:{}", contactId, userId);
+            contactRepository.delete(contact);
+            return true;
+        } else {
+            return false;
         }
 
     }

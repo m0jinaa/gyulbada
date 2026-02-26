@@ -25,6 +25,7 @@ public class UserServiceImpl implements UserService {
     }
 
     public User getLoginedUser() {
+        log.info("<<로그인한 유저정보 가져오기>>");
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
         if (authentication == null || !authentication.isAuthenticated())
@@ -32,6 +33,12 @@ public class UserServiceImpl implements UserService {
         long userId = (long) authentication.getPrincipal();
 
         User user = userRepository.findByUserId(userId);
+
+        if (user != null)
+            log.info("로그인한 유저 userId:{}, name:{}", user.getUserId(), user.getName());
+        else {
+            log.info("탈퇴한 유저 조회됨 userId: {}", userId);
+        }
 
         return user;
     }
