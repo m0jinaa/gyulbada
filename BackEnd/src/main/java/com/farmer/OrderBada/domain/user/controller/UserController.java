@@ -26,28 +26,34 @@ public class UserController {
     @DeleteMapping
     public ResponseEntity<?> deleteUser(Authentication authentication) {
 
-        long userId = (long) authentication.getPrincipal();
+        try {
 
-        // DB에서 userId로 유저 제거
-        boolean success = userService.deleteUser(userId);
+            boolean success = userService.deleteUser();
 
-        // 제거 성공 시 200 return
-        if (success) {
+            // 제거 성공 시 200 return
+            if (success) {
 
-            // cookie에서 refreshToken 제거
-            ResponseCookie deleteCookie = ResponseCookie.from("refreshToken", "")
-                    .httpOnly(true)
-                    .secure(true)
-                    .path("/")
-                    .maxAge(0)
-                    .build();
+                log.info("cookie에서 refreshToken 제거");
+                ResponseCookie deleteCookie = ResponseCookie.from("refreshToken", "")
+                        .httpOnly(true)
+                        .secure(true)
+                        .path("/")
+                        .maxAge(0)
+                        .build();
 
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.SET_COOKIE, deleteCookie.toString())
-                    .build();
-        } else {
-            return ResponseEntity.accepted().build();
+                return ResponseEntity.ok()
+                        .header(HttpHeaders.SET_COOKIE, deleteCookie.toString())
+                        .build();
+            } else {
+                return ResponseEntity.accepted().build();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            log.error("유저 삭제 과정에서 에러 발생", e);
+            return ResponseEntity.internalServerError().build();
+
         }
+
     }
 
 }

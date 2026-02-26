@@ -20,8 +20,19 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public boolean deleteUser(long userId) {
-        return userRepository.deleteByUserId(userId) == 1;
+    public boolean deleteUser() {
+        User user = getLoginedUser();
+
+        if (user != null) {
+            log.info("유저 삭제 진행 userId : {}", user.getUserId());
+
+            userRepository.delete(user);
+            log.info("유저 삭제 완료");
+            return true;
+        } else {
+            return false;
+        }
+
     }
 
     public User getLoginedUser() {
