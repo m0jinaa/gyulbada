@@ -13,6 +13,9 @@ import java.util.Optional;
  */
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
+
+    User findByUserId(long userId);
+
     Optional<User> findByIdOAuth2(String idOAuth2);
 
     boolean existsByIdOAuth2(String idOAuth2);
