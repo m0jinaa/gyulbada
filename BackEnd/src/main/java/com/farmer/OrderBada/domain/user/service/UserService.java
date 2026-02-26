@@ -6,7 +6,7 @@ import com.farmer.OrderBada.domain.user.model.entity.User;
 
 @Service
 public interface UserService {
-    boolean deleteUser(long userId);
+    boolean deleteUser();
 
     User getLoginedUser();
 
