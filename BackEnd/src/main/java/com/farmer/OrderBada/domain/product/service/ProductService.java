@@ -8,4 +8,6 @@ public interface ProductService {
 
     List<ProductDto> getProductList();
 
+    boolean addProduct(ProductDto productDto);
+
 }

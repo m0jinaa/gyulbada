@@ -16,6 +16,8 @@ import com.farmer.OrderBada.domain.product.service.ProductService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
 @Slf4j
@@ -50,6 +52,38 @@ public class ProductController {
             status = HttpStatus.INTERNAL_SERVER_ERROR;
             resultMap.put("message", e.getMessage());
             log.info("====상품 전체 목록 가져오기 오류 발생으로 종료====");
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
+
+    @PostMapping
+    public ResponseEntity<?> addProduct(@RequestBody ProductDto productDto) {
+        //현재는 한 가게로 운영하지만 나중에 가게를 추가하게되면 상품 등록시 자신의 가게에 등록하게끔 수정해야함.
+        //또 role이 owner인지 확인해야 함
+
+        log.info("====상품 추가하기 시작====");
+        log.info("추가하고자하는 상품 : {}", productDto);
+
+        HttpStatus status;
+        Map<String, Object> resultMap = new HashMap<>();
+
+        try {
+            if (productService.addProduct(productDto)) {
+                status = HttpStatus.OK;
+                resultMap.put("message", SUCCESS);
+                log.info("====상품 추가하기 정상 종료====");
+            } else {
+                status = HttpStatus.ACCEPTED;
+                resultMap.put("message", FAIL);
+                log.info("====상품 추가하기 실패로 종료====");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            log.error("상품 추가 중에 오류 발생", e);
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+            resultMap.put("message", e.getMessage());
+            log.info("====상품 추가하기 오류 발생으로 종료====");
         }
 
         return new ResponseEntity<>(resultMap, status);
