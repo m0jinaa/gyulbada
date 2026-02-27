@@ -9,6 +9,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @ToString
+@Builder
 public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id

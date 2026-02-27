@@ -32,4 +32,25 @@ public class ProductServiceImpl implements ProductService {
         return productDtoList;
     }
 
+    @Override
+    public boolean addProduct(ProductDto productDto) {
+
+        boolean exist = productRepository.existsByName(productDto.getName());
+
+        if (!exist) {
+            Product product = Product.builder()
+                    .name(productDto.getName())
+                    .imageUrl(productDto.getImageUrl())
+                    .price(productDto.getPrice())
+                    .status(1)
+                    .build();
+
+            productRepository.save(product);
+            return true;
+        } else  {
+            log.info("중복된 상품이름 존재로 상품 저장 실패 productName: {}", productDto.getName());
+            return false;
+        }
+    }
+
 }
