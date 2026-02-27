@@ -1,6 +1,5 @@
 package com.farmer.OrderBada.domain.product.model.entity;
 
-import com.farmer.OrderBada.domain.store.model.entity.Store;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -15,9 +14,9 @@ public class Product {
     @Id
     private Long productId;
 
-    @ManyToOne
-    @JoinColumn(name="store_id")
-    private Store store;
+    // @ManyToOne
+    // @JoinColumn(name="store_id")
+    // private Store store;
 
     private String name;
 
@@ -27,4 +26,6 @@ public class Product {
 
     private int price;
 
+    private int status;
+    // -1: 판매종료, 0: 품절, 1: 판매중
 }
