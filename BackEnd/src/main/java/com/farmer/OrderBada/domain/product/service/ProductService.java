@@ -9,7 +9,9 @@ public interface ProductService {
 
     List<ProductDto> getProductList();
 
-    boolean addProduct(ProductDetailDto productDetailDto);
+    int addProduct(ProductDetailDto productDetailDto);
 
-    boolean modifyProduct(ProductDetailDto productDetailDto);
+    int modifyProduct(ProductDetailDto productDetailDto);
+
+    int deleteProduct(long productId);
 }

@@ -88,7 +88,7 @@ public class ContactController {
     }
 
     @PutMapping
-    @Tag(name = "연락처처 수정 API", description = "contactId와 userId 및 닉네임 중복 조회 후 수정")
+    @Tag(name = "연락처 수정 API", description = "contactId와 userId 및 닉네임 중복 조회 후 수정")
     public ResponseEntity<?> modifyContact(@RequestBody ContactDto contactDto) {
         log.info("수정하고자하는 연락처 contactDto:{}", contactDto);
         HttpStatus status;
