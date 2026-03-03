@@ -10,13 +10,16 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.farmer.OrderBada.domain.product.model.dto.ProductDetailDto;
 import com.farmer.OrderBada.domain.product.model.dto.ProductDto;
 import com.farmer.OrderBada.domain.product.service.ProductService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
@@ -31,6 +34,7 @@ public class ProductController {
     ProductService productService;
 
     @GetMapping
+    @PermitAll
     public ResponseEntity<?> getProductList() {
         // 검색 기능도 여기서 같이 할것인지 정할 것
 
@@ -58,18 +62,18 @@ public class ProductController {
     }
 
     @PostMapping
-    public ResponseEntity<?> addProduct(@RequestBody ProductDto productDto) {
-        //현재는 한 가게로 운영하지만 나중에 가게를 추가하게되면 상품 등록시 자신의 가게에 등록하게끔 수정해야함.
-        //또 role이 owner인지 확인해야 함
+    public ResponseEntity<?> addProduct(@RequestBody ProductDetailDto productDetailDto) {
+        // 현재는 한 가게로 운영하지만 나중에 가게를 추가하게되면 상품 등록시 자신의 가게에 등록하게끔 수정해야함.
+        // 또 role이 owner인지 확인해야 함
 
         log.info("====상품 추가하기 시작====");
-        log.info("추가하고자하는 상품 : {}", productDto);
+        log.info("추가하고자하는 상품 : {}", productDetailDto);
 
         HttpStatus status;
         Map<String, Object> resultMap = new HashMap<>();
 
         try {
-            if (productService.addProduct(productDto)) {
+            if (productService.addProduct(productDetailDto)) {
                 status = HttpStatus.OK;
                 resultMap.put("message", SUCCESS);
                 log.info("====상품 추가하기 정상 종료====");
@@ -84,6 +88,39 @@ public class ProductController {
             status = HttpStatus.INTERNAL_SERVER_ERROR;
             resultMap.put("message", e.getMessage());
             log.info("====상품 추가하기 오류 발생으로 종료====");
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+
+    }
+
+    @PutMapping
+    public ResponseEntity<?> modifyProduct(@RequestBody ProductDetailDto productDetailDto) {
+        // 현재는 한 가게로 운영하지만 나중에 가게를 추가하게되면 상품 등록시 자신의 가게에 등록하게끔 수정해야함.
+        // 또 role이 owner인지 확인해야 함
+
+        log.info("====상품정보 수정하기 시작====");
+        log.info("수정하고자하는 상품 : {}", productDetailDto);
+
+        HttpStatus status;
+        Map<String, Object> resultMap = new HashMap<>();
+
+        try {
+            if (productService.modifyProduct(productDetailDto)) {
+                status = HttpStatus.OK;
+                resultMap.put("message", SUCCESS);
+                log.info("====상품 수정하기 정상 종료====");
+            } else {
+                status = HttpStatus.ACCEPTED;
+                resultMap.put("message", FAIL);
+                log.info("====상품 수정하기 실패로 종료====");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            log.error("상품 수정 중에 오류 발생", e);
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+            resultMap.put("message", e.getMessage());
+            log.info("====상품 수정하기 오류 발생으로 종료====");
         }
 
         return new ResponseEntity<>(resultMap, status);
