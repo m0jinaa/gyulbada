@@ -17,7 +17,10 @@ import com.farmer.OrderBada.domain.product.service.ProductService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -72,13 +75,21 @@ public class ProductController {
         HttpStatus status;
         Map<String, Object> resultMap = new HashMap<>();
 
+        int ret;
+
         try {
-            if (productService.addProduct(productDetailDto)) {
+            ret = productService.addProduct(productDetailDto);
+
+            if (ret == 1) {
                 status = HttpStatus.OK;
                 resultMap.put("message", SUCCESS);
                 log.info("====상품 추가하기 정상 종료====");
-            } else {
+            } else if (ret == 0) {
                 status = HttpStatus.ACCEPTED;
+                resultMap.put("message", FAIL);
+                log.info("====상품 추가하기 실패로 종료====");
+            } else {
+                status = HttpStatus.UNAUTHORIZED;
                 resultMap.put("message", FAIL);
                 log.info("====상품 추가하기 실패로 종료====");
             }
@@ -91,7 +102,6 @@ public class ProductController {
         }
 
         return new ResponseEntity<>(resultMap, status);
-
     }
 
     @PutMapping
@@ -105,17 +115,26 @@ public class ProductController {
         HttpStatus status;
         Map<String, Object> resultMap = new HashMap<>();
 
+        int ret;
+
         try {
-            if (productService.modifyProduct(productDetailDto)) {
+            ret = productService.modifyProduct(productDetailDto);
+            if (ret == 1) {
                 status = HttpStatus.OK;
                 resultMap.put("message", SUCCESS);
                 log.info("====상품 수정하기 정상 종료====");
-            } else {
+            } else if (ret == 0) {
                 status = HttpStatus.ACCEPTED;
                 resultMap.put("message", FAIL);
                 log.info("====상품 수정하기 실패로 종료====");
+            } else {
+                status = HttpStatus.UNAUTHORIZED;
+                resultMap.put("message", FAIL);
+                log.info("====상품 수정하기 실패로 종료====");
             }
-        } catch (Exception e) {
+        } catch (
+
+        Exception e) {
             e.printStackTrace();
             log.error("상품 수정 중에 오류 발생", e);
             status = HttpStatus.INTERNAL_SERVER_ERROR;
@@ -124,7 +143,43 @@ public class ProductController {
         }
 
         return new ResponseEntity<>(resultMap, status);
-
     }
 
+    @DeleteMapping("/{productId}")
+    public ResponseEntity<?> deleteProduct(@PathVariable long productId) {
+        // 현재는 한 가게로 운영하지만 나중에 가게를 추가하게되면 상품 등록시 자신의 가게에 등록하게끔 수정해야함.
+        // 또 role이 owner인지 확인해야 함
+
+        log.info("====상품 삭제하기 시작====");
+        log.info("삭제하고자하는 상품 productId : {}", productId);
+
+        HttpStatus status;
+        Map<String, Object> resultMap = new HashMap<>();
+        int ret;
+
+        try {
+            ret = productService.deleteProduct(productId);
+            if (ret == 1) {
+                status = HttpStatus.OK;
+                resultMap.put("message", SUCCESS);
+                log.info("====상품 삭제하기 정상 종료====");
+            } else if (ret == 0) {
+                status = HttpStatus.ACCEPTED;
+                resultMap.put("message", FAIL);
+                log.info("====상품 삭제하기 실패로 종료====");
+            } else {
+                status = HttpStatus.UNAUTHORIZED;
+                resultMap.put("message", FAIL);
+                log.info("====상품 삭제하기 실패로 종료====");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            log.error("상품 삭제 중에 오류 발생", e);
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+            resultMap.put("message", e.getMessage());
+            log.info("====상품 삭제하기 오류 발생으로 종료====");
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
 }
