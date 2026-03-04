@@ -9,6 +9,8 @@ public interface ProductService {
 
     List<ProductDto> getProductList();
 
+    ProductDetailDto getProductDetail(long productId);
+
     int addProduct(ProductDetailDto productDetailDto);
 
     int modifyProduct(ProductDetailDto productDetailDto);

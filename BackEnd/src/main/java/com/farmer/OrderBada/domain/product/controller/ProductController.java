@@ -37,7 +37,6 @@ public class ProductController {
     ProductService productService;
 
     @GetMapping
-    @PermitAll
     public ResponseEntity<?> getProductList() {
         // 검색 기능도 여기서 같이 할것인지 정할 것
 
@@ -59,6 +58,37 @@ public class ProductController {
             status = HttpStatus.INTERNAL_SERVER_ERROR;
             resultMap.put("message", e.getMessage());
             log.info("====상품 전체 목록 가져오기 오류 발생으로 종료====");
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
+
+    @GetMapping("/{productId}")
+    public ResponseEntity<?> getProductDetail(@PathVariable long productId) {
+
+        log.info("====상품 상세 정보 가져오기====");
+        HttpStatus status;
+        Map<String, Object> resultMap = new HashMap<>();
+
+        try {
+            ProductDetailDto productDetailDto = productService.getProductDetail(productId);
+
+            if (productDetailDto != null) {
+                status = HttpStatus.OK;
+                resultMap.put("product", productDetailDto);
+                resultMap.put("message", SUCCESS);
+            } else {
+                status = HttpStatus.ACCEPTED;
+                resultMap.put("message", FAIL);
+            }
+
+            log.info("====상품 상세 정보 가져오기 정상 종료====");
+        } catch (Exception e) {
+            e.printStackTrace();
+            log.error("상품 상세 정보 조회 중에 오류 발생", e);
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+            resultMap.put("message", e.getMessage());
+            log.info("====상품 상세 정보 가져오기 오류 발생으로 종료====");
         }
 
         return new ResponseEntity<>(resultMap, status);

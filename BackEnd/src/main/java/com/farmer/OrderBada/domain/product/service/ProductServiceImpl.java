@@ -49,6 +49,22 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public ProductDetailDto getProductDetail(long productId) {
+
+        Product product = productRepository.findByProductIdAndStatusIsNot(productId, -1);
+
+        if (product != null) {
+            ProductDetailDto productDetailDto = ProductDetailDto.toDto(product);
+
+            return productDetailDto;
+        } else {
+            log.info("판매 종료되었거나 존재하지 않는 상품 상세조회 시도 productId : {}", productId);
+            return null;
+        }
+
+    }
+
+    @Override
     public int addProduct(ProductDetailDto productDetailDto) {
 
         User user = userService.getLoginedUser();
