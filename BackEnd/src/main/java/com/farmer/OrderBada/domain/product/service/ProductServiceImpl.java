@@ -20,6 +20,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class ProductServiceImpl implements ProductService {
 
+    final String USER_ROLE = "USER";
+
     @Autowired
     ProductRepository productRepository;
 
@@ -69,7 +71,7 @@ public class ProductServiceImpl implements ProductService {
 
         User user = userService.getLoginedUser();
 
-        if (user.getRole() == "USER") {
+        if (USER_ROLE.equals(user.getRole())) {
             log.info("사용자는 상품 추가 불가");
             return -1;
         }
@@ -99,7 +101,7 @@ public class ProductServiceImpl implements ProductService {
 
         User user = userService.getLoginedUser();
 
-        if (user.getRole().equals("USER")) {
+        if (USER_ROLE.equals(user.getRole())) {
             log.info("사용자는 상품 수정 불가");
             return -1;
         }
@@ -131,7 +133,7 @@ public class ProductServiceImpl implements ProductService {
         log.info("상품 삭제하기지만 주문내역 조회시 표기되어야하기때문에 삭제하지 않고 status를 -1로 바꾼다");
         User user = userService.getLoginedUser();
 
-        if (user.getRole().equals("USER")) {
+        if (USER_ROLE.equals(user.getRole())) {
             log.info("사용자는 상품 삭제 불가");
             return -1;
         }

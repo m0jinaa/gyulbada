@@ -15,7 +15,6 @@ import com.farmer.OrderBada.domain.product.model.dto.ProductDto;
 import com.farmer.OrderBada.domain.product.service.ProductService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.annotation.security.PermitAll;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.web.bind.annotation.DeleteMapping;
