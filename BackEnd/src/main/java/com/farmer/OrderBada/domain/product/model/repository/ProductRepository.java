@@ -17,4 +17,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     Product findByProductId(long productId);
 
+    Product findByProductIdAndStatusIsNot(long productId, int status);
+
 }

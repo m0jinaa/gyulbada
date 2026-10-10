@@ -47,7 +47,7 @@ public class SecurityConfig {
                                                                 "/webjars/**",
                                                                 "/error")
                                                 .permitAll()
-                                                .requestMatchers(HttpMethod.GET, "/product").permitAll()
+                                                .requestMatchers(HttpMethod.GET, "/product/**").permitAll()
                                                 .anyRequest().authenticated())
                                 .exceptionHandling(ex -> ex
                                                 .authenticationEntryPoint(authenticationEntryPoint)
