@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.farmer.OrderBada.domain.product.model.dto.ProductDetailDto;
 import com.farmer.OrderBada.domain.product.model.dto.ProductDto;
+import com.farmer.OrderBada.domain.product.model.dto.ProductModifyDto;
 import com.farmer.OrderBada.domain.product.model.entity.Product;
 import com.farmer.OrderBada.domain.product.model.repository.ProductRepository;
 import com.farmer.OrderBada.domain.user.model.entity.User;
@@ -97,7 +98,7 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public int modifyProduct(ProductDetailDto productDetailDto) {
+    public int modifyProduct(long productId, ProductModifyDto productModifyDto) {
 
         User user = userService.getLoginedUser();
 
@@ -106,25 +107,37 @@ public class ProductServiceImpl implements ProductService {
             return -1;
         }
 
-        log.info("이름 중복 존재여부 체크");
+        Product product = productRepository.findByProductId(productId);
 
-        boolean exist = productRepository.existsByNameAndProductIdIsNot(productDetailDto.getName(),
-                productDetailDto.getProductId());
-
-        if (!exist) {
-            Product product = productRepository.findByProductId(productDetailDto.getProductId());
-
-            product.setName(productDetailDto.getName());
-            product.setDescription(productDetailDto.getDescription());
-            product.setPrice(productDetailDto.getPrice());
-            product.setStatus(productDetailDto.getStatus());
-            product.setImageUrl(productDetailDto.getImageUrl());
-
-            return 1;
-        } else {
-            log.info("중복된 상품이름 존재로 상품 저장 실패 productName: {}", productDetailDto.getName());
-            return 0;
+        if (product == null) {
+            log.info("상품 존재하지 않음 productId: {}", productId);
+            return -2;
         }
+        
+        if (productModifyDto.getName() != null) {
+            boolean exist = productRepository.existsByNameAndProductIdIsNot(productModifyDto.getName(), productId);
+            if (exist) {
+                log.info("중복된 상품이름 존재로 상품 저장 실패 productName: {}", productModifyDto.getName());
+                return 0;
+            }
+
+            product.setName(productModifyDto.getName());
+        }
+        
+        if (productModifyDto.getDescription() != null) {
+            product.setDescription(productModifyDto.getDescription());
+        }
+        if (productModifyDto.getPrice() != null) {
+            product.setPrice(productModifyDto.getPrice());
+        }
+        if (productModifyDto.getStatus() != null) {
+            product.setStatus(productModifyDto.getStatus());
+        }
+        if (productModifyDto.getImageUrl() != null) {
+            product.setImageUrl(productModifyDto.getImageUrl());
+        }
+
+        return 1;
     }
 
     @Override
