@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.farmer.OrderBada.domain.product.model.dto.ProductDetailDto;
 import com.farmer.OrderBada.domain.product.model.dto.ProductDto;
+import com.farmer.OrderBada.domain.product.model.dto.ProductModifyDto;
 
 public interface ProductService {
 
@@ -13,7 +14,7 @@ public interface ProductService {
 
     int addProduct(ProductDetailDto productDetailDto);
 
-    int modifyProduct(ProductDetailDto productDetailDto);
+    int modifyProduct(long productId, ProductModifyDto productModifyDto);
 
     int deleteProduct(long productId);
 }
