@@ -1,17 +1,27 @@
 package com.farmer.OrderBada.domain.jumun.service;
 
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunDetailRequestDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.ShippingInfoRequestDto;
+import com.farmer.OrderBada.domain.jumun.model.entity.Jumun;
 import com.farmer.OrderBada.domain.jumun.model.entity.JumunDetail;
 import com.farmer.OrderBada.domain.jumun.model.entity.ShippingInfo;
 import com.farmer.OrderBada.domain.jumun.model.repository.JumunDetailRepository;
+import com.farmer.OrderBada.domain.jumun.model.repository.JumunRepository;
 import com.farmer.OrderBada.domain.jumun.model.repository.ShippingInfoRepository;
+import com.farmer.OrderBada.domain.product.model.entity.Product;
+import com.farmer.OrderBada.domain.product.model.repository.ProductRepository;
+import com.farmer.OrderBada.domain.user.model.entity.User;
+import com.farmer.OrderBada.domain.user.service.UserService;
+
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -21,9 +31,101 @@ public class JumunServiceImpl implements JumunService {
 
     @Autowired
     JumunDetailRepository jumunDetailRepository;
+
+    @Autowired
+    JumunRepository jumunRepository;
+    
     @Autowired
     ShippingInfoRepository shippingInfoRepository;
 
+    @Autowired
+    UserService userService;
+
+    @Autowired
+    ProductRepository productRepository;
+
+    @Override
+    @Transactional
+    public Long createJumun(JumunRequestDto jumunRequestDto) {
+        //주문자 정보
+        User user = userService.getLoginedUser();
+
+        //주문상세 존재 체크
+        if (jumunRequestDto.getJumunDetailRequestDtoList() == null
+                || jumunRequestDto.getJumunDetailRequestDtoList().isEmpty()) {
+            throw new IllegalArgumentException("주문 내역이 없습니다.");
+        }
+        
+        //주문 내역 검증
+        for (JumunDetailRequestDto detailDto
+            : jumunRequestDto.getJumunDetailRequestDtoList()) {
+
+        Product product =
+                productRepository.findByProductId(detailDto.getProductId());
+
+        if (product == null) {
+            throw new IllegalArgumentException("존재하지 않는 상품입니다.");
+        }
+
+        if (product.getStatus() != 1) {
+            throw new IllegalStateException(
+                    product.getName() + ": 판매 중인 상품이 아닙니다.");
+        }
+
+        if (detailDto.getAmount() == null || detailDto.getAmount() <= 0) {
+            throw new IllegalArgumentException("주문 수량이 올바르지 않습니다.");
+        }
+
+        if (detailDto.getReceiverName() == null
+                || detailDto.getReceiverName().isBlank()) {
+            throw new IllegalArgumentException("받는 사람 이름이 필요합니다.");
+        }
+
+        if (detailDto.getReceiverContact() == null
+                || detailDto.getReceiverContact().isBlank()) {
+            throw new IllegalArgumentException("받는 사람 연락처가 필요합니다.");
+        }
+        
+        if (detailDto.getReceiverAddress() == null
+                || detailDto.getReceiverAddress().isBlank()) {
+            throw new IllegalArgumentException("배송지 주소가 필요합니다.");
+        }
+    }
+
+
+        //주문 생성
+        Jumun jumun = Jumun.builder()
+                        .buyer(user)
+                        .date(LocalDateTime.now())
+                        .build();
+        jumunRepository.save(jumun);
+
+
+        //주문내역 생성
+        for (JumunDetailRequestDto jumunDetailRequestDto : jumunRequestDto.getJumunDetailRequestDtoList()) {
+            Product product = productRepository.findByProductId(jumunDetailRequestDto.getProductId());
+            
+            JumunDetail jumunDetail = JumunDetail.builder()
+                    .jumun(jumun)
+                    .senderName(jumunDetailRequestDto.getSenderName())
+                    .senderContact(jumunDetailRequestDto.getSenderContact())
+                    .receiverName(jumunDetailRequestDto.getReceiverName())
+                    .receiverContact(jumunDetailRequestDto.getReceiverContact())
+                    .receiverAddress(jumunDetailRequestDto.getReceiverAddress())
+                    .receiverAddressDetail(jumunDetailRequestDto.getReceiverAddressDetail())
+                    .product(product)
+                    .amount(jumunDetailRequestDto.getAmount())
+                    .shippingMessage(jumunDetailRequestDto.getShippingMessage())
+                    .build();
+
+            jumunDetailRepository.save(jumunDetail);
+        }
+
+        return jumun.getJumunId();
+    }
+
+    
+    // <---------------- Owner API ------------------>
     @Override
     public List<ExcelDto> getJumunListForEmail(List<Long> idList) {
 
@@ -31,7 +133,7 @@ public class JumunServiceImpl implements JumunService {
 
         List<ExcelDto> ret = list.stream().map(o -> ExcelDto.toDto(o)).collect(Collectors.toList());
 
-        log.info("조회한 주문 정보:{}",ret);
+        log.info("조회한 주문 정보:{}", ret);
         return ret;
     }
 
