@@ -22,9 +22,9 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@Tag(name = "Order API", description = "OrderBada의 주문 관련 REST API 명세를 제공")
-@RequestMapping("/order")
-public class JumunController {
+@Tag(name = "Order API", description = "OrderBada의 주문 관련 판매자용 REST API 명세를 제공")
+@RequestMapping("/owner/order")
+public class OwnerJumunController {
     private static final String SUCCESS = "success";
     private static final String FAIL = "fail";
     @Autowired
@@ -43,8 +43,8 @@ public class JumunController {
     @Value("${example.emailContent}")
     private String emailContent;
 
-    @Operation(tags = "택배사로 메일 전송", description = "선택한 주문 목록을 엑셀로 만들어 택배사 이메일로 전송합니다.")
     @PostMapping("/email")
+    @Operation(tags = "택배사로 메일 전송", description = "선택한 주문 목록을 엑셀로 만들어 택배사 이메일로 전송합니다.")
     public ResponseEntity<?> sendEmail(@RequestBody List<Long> idList) {
         log.info("이메일로 보내고 싶은 주문 id : {}", idList);
         Map<String, Object> resultMap = new HashMap<>();
@@ -84,6 +84,7 @@ public class JumunController {
     }
 
     @PostMapping("/{jumunDetailId}")
+    @Operation(summary = "운송장 번호 등록", description = "운송장 목록 받아서 주문 상세에 등록")
     public ResponseEntity<?> setTrackingNumber(@PathVariable long jumunDetailId,
             @RequestBody List<ShippingInfoRequestDto> trackingNumberList) {
         log.info("운송장 번호 등록 시도 : jumunDetailId={}, trackingNumberList={}", jumunDetailId, trackingNumberList);

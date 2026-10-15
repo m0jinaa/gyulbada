@@ -1,0 +1,73 @@
+package com.farmer.OrderBada.domain.jumun.controller;
+
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunRequestDto;
+import com.farmer.OrderBada.domain.jumun.service.JumunService;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@Slf4j
+@RestController
+@Tag(name = "Order API", description = "OrderBada의 주문 관련 구매자용 REST API 명세를 제공")
+@RequestMapping("/order")
+public class BuyerJumunController {
+    private static final String SUCCESS = "success";
+    private static final String FAIL = "fail";
+    @Autowired
+    private JumunService jumunService;
+
+    @PostMapping
+    @Operation(summary = "주문 등록하기", description = "상품정보 및 주소정보 받아서 주문 등록하기")
+    public ResponseEntity<?> createJumun(@RequestBody JumunRequestDto jumunRequestDto) {
+        log.info("주문 등록 시도 : jumunRequestDto={}", jumunRequestDto);
+
+        Map<String, Object> resultMap = new HashMap<>();
+
+        try {
+            Long jumunId = jumunService.createJumun(jumunRequestDto);
+
+            log.info("주문 등록 성공");
+            resultMap.put("message", SUCCESS);
+            resultMap.put("jumunId", jumunId);
+            return new ResponseEntity<>(resultMap, HttpStatus.CREATED);
+
+        } catch (IllegalArgumentException e) {
+
+            log.warn("주문 요청값 오류 : {}", e.getMessage());
+
+            resultMap.put("message", e.getMessage());
+
+            return new ResponseEntity<>(
+                    resultMap,
+                    HttpStatus.BAD_REQUEST);
+
+        } catch (IllegalStateException e) {
+
+            log.warn("주문 불가 상태 : {}", e.getMessage());
+
+            resultMap.put("message", e.getMessage());
+
+            return new ResponseEntity<>(
+                    resultMap,
+                    HttpStatus.CONFLICT);
+
+        } catch (Exception e) {
+
+            log.error("주문 등록 중 서버 오류", e);
+
+            resultMap.put("message", "주문 등록 중 오류가 발생했습니다.");
+
+            return new ResponseEntity<>(
+                    resultMap,
+                    HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+}
