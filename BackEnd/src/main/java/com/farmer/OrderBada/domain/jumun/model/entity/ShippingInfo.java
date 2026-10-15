@@ -12,9 +12,10 @@ import lombok.*;
 public class ShippingInfo {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
-    Long shippingInfoId;
+    private Long shippingInfoId;
     @ManyToOne
     @JoinColumn(name = "jumunDetailId")
-    JumunDetail jumunDetail;
+    private JumunDetail jumunDetail;
     private String trackingNumber;
+    private int amount;
 }

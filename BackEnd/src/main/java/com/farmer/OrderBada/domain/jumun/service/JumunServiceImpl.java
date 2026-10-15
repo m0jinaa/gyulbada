@@ -1,6 +1,7 @@
 package com.farmer.OrderBada.domain.jumun.service;
 
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.ShippingInfoRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.entity.JumunDetail;
 import com.farmer.OrderBada.domain.jumun.model.entity.ShippingInfo;
 import com.farmer.OrderBada.domain.jumun.model.repository.JumunDetailRepository;
@@ -36,45 +37,44 @@ public class JumunServiceImpl implements JumunService {
 
     @Override
     @Transactional
-    public boolean setTrackingNumber(long jumunDetailId, List<String> trackingNumberList) throws SQLException {
+    public int setTrackingNumber(long jumunDetailId, List<ShippingInfoRequestDto> shippingInfoRequestList) throws SQLException {
         //주문번호로 주문 찾아와서 배송상태 상품준비중 -> 배송중 변경
-        try {
-            setState(jumunDetailId, "배송중");
-        }
-        catch(Exception e){
-            log.error("배송상태 변경 과정에서 오류 : jumunDetailId -> {}",jumunDetailId);
+        
+        JumunDetail jumunDetail = jumunDetailRepository.findByJumunDetailId(jumunDetailId);
+
+        if (jumunDetail == null) {
+            log.info("주문상세 찾을 수 없음 : jumunDetailId -> {}", jumunDetailId);
+            return 0;
         }
 
-        //주문번호로 운송장 등록
-
+        // 2. 요청값 검증
+        if (shippingInfoRequestList == null || shippingInfoRequestList.isEmpty()) {
+            log.info("운송장 정보가 존재하지 않음 jumunDetailId: {}", jumunDetailId);
+            return -1;
+        }
+        
         try{
             //해당하는 주문 찾기
-            JumunDetail jumunDetail = jumunDetailRepository.searchByJumunDetailId(jumunDetailId);
 
             ShippingInfo shippingInfo;
 
             //주문 당 박스 수에 맞춰서 운송장 번호 등록
-            for(String trackingNumber : trackingNumberList){
-                shippingInfo = ShippingInfo.builder().jumunDetail(jumunDetail).trackingNumber(trackingNumber).build();
+            for(ShippingInfoRequestDto shippingInfoRequestDto : shippingInfoRequestList){
+                shippingInfo = ShippingInfo.builder()
+                        .jumunDetail(jumunDetail)
+                        .trackingNumber(shippingInfoRequestDto.getTrackingNumber())
+                        .amount(shippingInfoRequestDto.getAmount())
+                .build();
 
                 shippingInfoRepository.save(shippingInfo);
             }
         }
         catch(Exception e){
             log.error("운송장번호 등록 과정에서 오류 : jumunDetailId -> {}",jumunDetailId);
-            return false;
+            return -2;
         }
 
-        return true;
-    }
-
-    private void setState(long jumunDetailId, String state) throws SQLException{
-        //주문번호로 주문 찾아와서 배송상태 변경
-        JumunDetail jumunDetail = jumunDetailRepository.searchByJumunDetailId(jumunDetailId);
-
-        jumunDetail.setState(state);
-
-        jumunDetailRepository.save(jumunDetail);
+        return 1;
     }
 
 }
