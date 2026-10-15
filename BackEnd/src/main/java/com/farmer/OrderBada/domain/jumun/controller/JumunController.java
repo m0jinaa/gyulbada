@@ -2,6 +2,7 @@ package com.farmer.OrderBada.domain.jumun.controller;
 
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.MailDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.ShippingInfoRequestDto;
 import com.farmer.OrderBada.domain.jumun.service.ExcelService;
 import com.farmer.OrderBada.domain.jumun.service.JumunService;
 import com.farmer.OrderBada.domain.jumun.service.MailService;
@@ -82,25 +83,32 @@ public class JumunController {
         return new ResponseEntity<>(resultMap, status);
     }
 
-    @PutMapping("/{orderId}")
-    public ResponseEntity<?> setTrackingNumber(@PathVariable long orderId,
-            @RequestBody List<String> trackingNumberList) {
-        log.info("운송장 번호 등록 시도 : orderId={}, trackingNumberList={}", orderId, trackingNumberList);
+    @PostMapping("/{jumunDetailId}")
+    public ResponseEntity<?> setTrackingNumber(@PathVariable long jumunDetailId,
+            @RequestBody List<ShippingInfoRequestDto> trackingNumberList) {
+        log.info("운송장 번호 등록 시도 : jumunDetailId={}, trackingNumberList={}", jumunDetailId, trackingNumberList);
 
         Map<String, Object> resultMap = new HashMap<>();
-        HttpStatus status;
-        boolean res;
-        try {
-            res = jumunService.setTrackingNumber(orderId, trackingNumberList);
+        HttpStatus status = HttpStatus.OK;
 
-            if (res) {
+        int ret;
+        
+        try {
+            ret = jumunService.setTrackingNumber(jumunDetailId, trackingNumberList);
+
+            if (ret == 1) {
                 log.info("운송장 번호 등록 성공");
                 resultMap.put("message", SUCCESS);
                 status = HttpStatus.OK;
-            } else {
-                log.error("운송장 번호 등록 과정에서 오류");
-                resultMap.put("message", FAIL);
-                status = HttpStatus.ACCEPTED;
+            } else if(ret == 0){
+                log.error("주문상세번호 존재하지 않음");
+                resultMap.put("message", "주문상세번호 존재하지 않음");
+                status = HttpStatus.BAD_REQUEST;
+            }
+            else if (ret == -1) {
+                log.error("주문수량보다 초과");
+                resultMap.put("message", "주문수량보다 초과");
+                status = HttpStatus.BAD_REQUEST;
             }
         } catch (Exception e) {
             e.printStackTrace();

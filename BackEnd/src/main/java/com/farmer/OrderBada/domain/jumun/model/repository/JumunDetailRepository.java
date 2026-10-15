@@ -10,5 +10,5 @@ import java.util.List;
 public interface JumunDetailRepository extends JpaRepository<JumunDetail, Long> {
     List<JumunDetail> findByJumunDetailIdIsIn(List<Long> idList);
 
-    JumunDetail searchByJumunDetailId(long jumunDetailId);
+    JumunDetail findByJumunDetailId(long jumunDetailId);
 }
