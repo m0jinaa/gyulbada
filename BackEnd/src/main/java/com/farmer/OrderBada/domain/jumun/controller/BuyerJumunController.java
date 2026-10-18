@@ -16,13 +16,32 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@Tag(name = "Order API", description = "OrderBada의 주문 관련 구매자용 REST API 명세를 제공")
-@RequestMapping("/order")
+@Tag(name = "Order BUYER API", description = "OrderBada의 주문 관련 구매자용 REST API 명세를 제공")
+@RequestMapping("/jumun")
 public class BuyerJumunController {
     private static final String SUCCESS = "success";
     private static final String FAIL = "fail";
+
     @Autowired
     private JumunService jumunService;
+
+    @GetMapping("/{jumunId}")
+    @Operation(summary = "주문 단일 조회하기", description = "jumunId로 주문정보 조회")
+    public ResponseEntity<?> getJumun(@PathVariable Long jumunId) {
+        log.info("단일 주문 조회 시도 : jumunId={}", jumunId);
+
+        Map<String, Object> resultMap = new HashMap<>();
+        HttpStatus status = HttpStatus.OK;
+
+        try {
+
+        } catch (Exception e) {
+
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+
+    }
 
     @PostMapping
     @Operation(summary = "주문 등록하기", description = "상품정보 및 주소정보 받아서 주문 등록하기")

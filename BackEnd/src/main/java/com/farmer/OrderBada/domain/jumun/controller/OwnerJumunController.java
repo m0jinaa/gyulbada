@@ -22,8 +22,8 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@Tag(name = "Order API", description = "OrderBada의 주문 관련 판매자용 REST API 명세를 제공")
-@RequestMapping("/owner/order")
+@Tag(name = "Order OWNER API", description = "OrderBada의 주문 관련 판매자용 REST API 명세를 제공")
+@RequestMapping("/owner/jumun")
 public class OwnerJumunController {
     private static final String SUCCESS = "success";
     private static final String FAIL = "fail";
@@ -93,7 +93,7 @@ public class OwnerJumunController {
         HttpStatus status = HttpStatus.OK;
 
         int ret;
-        
+
         try {
             ret = jumunService.setTrackingNumber(jumunDetailId, trackingNumberList);
 
@@ -101,12 +101,11 @@ public class OwnerJumunController {
                 log.info("운송장 번호 등록 성공");
                 resultMap.put("message", SUCCESS);
                 status = HttpStatus.OK;
-            } else if(ret == 0){
+            } else if (ret == 0) {
                 log.error("주문상세번호 존재하지 않음");
                 resultMap.put("message", "주문상세번호 존재하지 않음");
                 status = HttpStatus.BAD_REQUEST;
-            }
-            else if (ret == -1) {
+            } else if (ret == -1) {
                 log.error("주문수량보다 초과");
                 resultMap.put("message", "주문수량보다 초과");
                 status = HttpStatus.BAD_REQUEST;
