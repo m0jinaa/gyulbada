@@ -2,6 +2,7 @@ package com.farmer.OrderBada.domain.jumun.service;
 
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunDetailRequestDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunListResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.ShippingInfoRequestDto;
@@ -24,6 +25,7 @@ import org.springframework.stereotype.Service;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -121,6 +123,42 @@ public class JumunServiceImpl implements JumunService {
         return jumun.getJumunId();
     }
 
+    // 주문 리스트 조회
+
+    @Override
+    public List<JumunListResponseDto> getJumunList() {
+        // 로그인한 유저 확인
+        User user = userService.getLoginedUser();
+
+        // 로그인한 유저의 주문리스트 조회
+        List<Jumun> jumunList = jumunRepository.findByBuyer_UserIdOrderByDateDesc(user.getUserId());
+
+        // 주문이 없는 경우
+        if (jumunList.isEmpty()) {
+            return List.of();
+        }
+
+        // 주문 번호만 추출
+        List<Long> jumunIdList = jumunList.stream().map(Jumun::getJumunId).toList();
+
+        // 주문 상세 일괄 조회
+        List<JumunDetail> jumunDetailList = jumunDetailRepository.findByJumun_JumunIdIn(jumunIdList);
+
+        // 주문 아이디별로 주문 상세 묶기
+        Map<Long, List<JumunDetail>> jumunDetailMap = jumunDetailList.stream()
+                .collect(Collectors.groupingBy(d -> d.getJumun().getJumunId()));
+
+        return jumunList.stream().map(j -> {
+            List<JumunDetail> detailList = jumunDetailMap.get(j.getJumunId());
+
+            if (detailList == null || detailList.isEmpty()) {
+                log.error("주문 상세 존재하지 않음 : jumunId={}", j.getJumunId());
+                throw new IllegalStateException("주문 상세 정보가 없는 주문이 존재합니다.");
+            }
+            return JumunListResponseDto.toDto(j, detailList);
+        }).toList();
+    }
+
     // 주문 조회
     @Override
     public JumunResponseDto getJumun(Long jumunId) {
@@ -167,8 +205,7 @@ public class JumunServiceImpl implements JumunService {
 
     @Override
     @Transactional
-    public int setTrackingNumber(Long jumunDetailId, List<ShippingInfoRequestDto> shippingInfoRequestList)
-            throws SQLException {
+    public int setTrackingNumber(Long jumunDetailId, List<ShippingInfoRequestDto> shippingInfoRequestList) {
         // 주문번호로 주문 찾아와서 배송상태 상품준비중 -> 배송중 변경
 
         JumunDetail jumunDetail = jumunDetailRepository.findByJumunDetailId(jumunDetailId);

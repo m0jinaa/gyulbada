@@ -13,4 +13,7 @@ public interface JumunDetailRepository extends JpaRepository<JumunDetail, Long> 
     JumunDetail findByJumunDetailId(Long jumunDetailId);
 
     List<JumunDetail> findByJumun_JumunId(Long jumunId);
+
+    List<JumunDetail> findByJumun_JumunIdIn(List<Long> jumunIdList);
+
 }

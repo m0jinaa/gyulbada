@@ -1,6 +1,9 @@
 package com.farmer.OrderBada.domain.jumun.model.repository;
 
 import com.farmer.OrderBada.domain.jumun.model.entity.Jumun;
+
+import java.util.List;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -8,4 +11,6 @@ import org.springframework.stereotype.Repository;
 public interface JumunRepository extends JpaRepository<Jumun, Long> {
 
     Jumun findByJumunId(Long jumunId);
+
+    List<Jumun> findByBuyer_UserIdOrderByDateDesc(Long userId);
 }
