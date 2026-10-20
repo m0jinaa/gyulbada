@@ -3,6 +3,7 @@ package com.farmer.OrderBada.domain.jumun.model.entity;
 import com.farmer.OrderBada.domain.product.model.entity.Product;
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.Builder.Default;
 
 @Entity
 @Getter
@@ -15,7 +16,7 @@ public class JumunDetail {
     @Id
     private long jumunDetailId;
     @ManyToOne
-    @JoinColumn(name="jumunId")
+    @JoinColumn(name = "jumunId")
     private Jumun jumun;
     private String receiverName;
 
@@ -29,12 +30,12 @@ public class JumunDetail {
     private String senderAddressDetail;
 
     @ManyToOne
-    @JoinColumn(name="productId")
+    @JoinColumn(name = "productId")
     private Product product;
 
     private int amount;
 
     private String shippingMessage;
 
-    private String state;
+    private int state;
 }

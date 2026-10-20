@@ -3,6 +3,7 @@ package com.farmer.OrderBada.domain.jumun.service;
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunDetailRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunRequestDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.ShippingInfoRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.entity.Jumun;
 import com.farmer.OrderBada.domain.jumun.model.entity.JumunDetail;
@@ -34,7 +35,7 @@ public class JumunServiceImpl implements JumunService {
 
     @Autowired
     JumunRepository jumunRepository;
-    
+
     @Autowired
     ShippingInfoRepository shippingInfoRepository;
 
@@ -47,64 +48,60 @@ public class JumunServiceImpl implements JumunService {
     @Override
     @Transactional
     public Long createJumun(JumunRequestDto jumunRequestDto) {
-        //주문자 정보
+        // 주문자 정보
         User user = userService.getLoginedUser();
 
-        //주문상세 존재 체크
+        // 주문상세 존재 체크
         if (jumunRequestDto.getJumunDetailRequestDtoList() == null
                 || jumunRequestDto.getJumunDetailRequestDtoList().isEmpty()) {
             throw new IllegalArgumentException("주문 내역이 없습니다.");
         }
-        
-        //주문 내역 검증
-        for (JumunDetailRequestDto detailDto
-            : jumunRequestDto.getJumunDetailRequestDtoList()) {
 
-        Product product =
-                productRepository.findByProductId(detailDto.getProductId());
+        // 주문 내역 검증
+        for (JumunDetailRequestDto detailDto : jumunRequestDto.getJumunDetailRequestDtoList()) {
 
-        if (product == null) {
-            throw new IllegalArgumentException("존재하지 않는 상품입니다.");
+            Product product = productRepository.findByProductId(detailDto.getProductId());
+
+            if (product == null) {
+                throw new IllegalArgumentException("존재하지 않는 상품입니다.");
+            }
+
+            if (product.getStatus() != 1) {
+                throw new IllegalStateException(
+                        product.getName() + ": 판매 중인 상품이 아닙니다.");
+            }
+
+            if (detailDto.getAmount() == null || detailDto.getAmount() <= 0) {
+                throw new IllegalArgumentException("주문 수량이 올바르지 않습니다.");
+            }
+
+            if (detailDto.getReceiverName() == null
+                    || detailDto.getReceiverName().isBlank()) {
+                throw new IllegalArgumentException("받는 사람 이름이 필요합니다.");
+            }
+
+            if (detailDto.getReceiverContact() == null
+                    || detailDto.getReceiverContact().isBlank()) {
+                throw new IllegalArgumentException("받는 사람 연락처가 필요합니다.");
+            }
+
+            if (detailDto.getReceiverAddress() == null
+                    || detailDto.getReceiverAddress().isBlank()) {
+                throw new IllegalArgumentException("배송지 주소가 필요합니다.");
+            }
         }
 
-        if (product.getStatus() != 1) {
-            throw new IllegalStateException(
-                    product.getName() + ": 판매 중인 상품이 아닙니다.");
-        }
-
-        if (detailDto.getAmount() == null || detailDto.getAmount() <= 0) {
-            throw new IllegalArgumentException("주문 수량이 올바르지 않습니다.");
-        }
-
-        if (detailDto.getReceiverName() == null
-                || detailDto.getReceiverName().isBlank()) {
-            throw new IllegalArgumentException("받는 사람 이름이 필요합니다.");
-        }
-
-        if (detailDto.getReceiverContact() == null
-                || detailDto.getReceiverContact().isBlank()) {
-            throw new IllegalArgumentException("받는 사람 연락처가 필요합니다.");
-        }
-        
-        if (detailDto.getReceiverAddress() == null
-                || detailDto.getReceiverAddress().isBlank()) {
-            throw new IllegalArgumentException("배송지 주소가 필요합니다.");
-        }
-    }
-
-
-        //주문 생성
+        // 주문 생성
         Jumun jumun = Jumun.builder()
-                        .buyer(user)
-                        .date(LocalDateTime.now())
-                        .build();
+                .buyer(user)
+                .date(LocalDateTime.now())
+                .build();
         jumunRepository.save(jumun);
 
-
-        //주문내역 생성
+        // 주문내역 생성
         for (JumunDetailRequestDto jumunDetailRequestDto : jumunRequestDto.getJumunDetailRequestDtoList()) {
             Product product = productRepository.findByProductId(jumunDetailRequestDto.getProductId());
-            
+
             JumunDetail jumunDetail = JumunDetail.builder()
                     .jumun(jumun)
                     .senderName(jumunDetailRequestDto.getSenderName())
@@ -124,7 +121,38 @@ public class JumunServiceImpl implements JumunService {
         return jumun.getJumunId();
     }
 
-    
+    // 주문 조회
+    @Override
+    public JumunResponseDto getJumun(Long jumunId) {
+        // 로그인한 유저 확인
+        User user = userService.getLoginedUser();
+
+        // 로그인한 유저가 만든 주문의 아이디인지 확인하면서 조회
+        Jumun jumun = jumunRepository.findByJumunId(jumunId);
+
+        if (jumun == null) {
+            log.warn("주문 존재하지 않음 : jumunId={}", jumunId);
+            throw new IllegalArgumentException("존재하지 않는 주문입니다.");
+        }
+
+        if (!jumun.getBuyer().getUserId().equals(user.getUserId())) {
+            log.warn("주문 조회 권한 없음 : userId={}, jumunId={}", user.getUserId(), jumunId);
+            throw new SecurityException("해당 주문을 조회할 권한이 없습니다.");
+        }
+
+        // 주문아이디로 주문상세(들) 조회
+        List<JumunDetail> jumunDetailList = jumunDetailRepository.findByJumun_JumunId(jumunId);
+
+        // 존재하지않거나 비어있을 경우
+        if (jumunDetailList.isEmpty()) {
+            log.error("주문 상세 존재하지 않음 : jumunId={}", jumunId);
+            throw new IllegalStateException("주문 상세 정보가 존재하지 않습니다.");
+        }
+
+        // DTO로 변환해서 리턴
+        return JumunResponseDto.toDto(jumun, jumunDetailList);
+    }
+
     // <---------------- Owner API ------------------>
     @Override
     public List<ExcelDto> getJumunListForEmail(List<Long> idList) {
@@ -139,9 +167,10 @@ public class JumunServiceImpl implements JumunService {
 
     @Override
     @Transactional
-    public int setTrackingNumber(long jumunDetailId, List<ShippingInfoRequestDto> shippingInfoRequestList) throws SQLException {
-        //주문번호로 주문 찾아와서 배송상태 상품준비중 -> 배송중 변경
-        
+    public int setTrackingNumber(Long jumunDetailId, List<ShippingInfoRequestDto> shippingInfoRequestList)
+            throws SQLException {
+        // 주문번호로 주문 찾아와서 배송상태 상품준비중 -> 배송중 변경
+
         JumunDetail jumunDetail = jumunDetailRepository.findByJumunDetailId(jumunDetailId);
 
         if (jumunDetail == null) {
@@ -154,25 +183,24 @@ public class JumunServiceImpl implements JumunService {
             log.info("운송장 정보가 존재하지 않음 jumunDetailId: {}", jumunDetailId);
             return -1;
         }
-        
-        try{
-            //해당하는 주문 찾기
+
+        try {
+            // 해당하는 주문 찾기
 
             ShippingInfo shippingInfo;
 
-            //주문 당 박스 수에 맞춰서 운송장 번호 등록
-            for(ShippingInfoRequestDto shippingInfoRequestDto : shippingInfoRequestList){
+            // 주문 당 박스 수에 맞춰서 운송장 번호 등록
+            for (ShippingInfoRequestDto shippingInfoRequestDto : shippingInfoRequestList) {
                 shippingInfo = ShippingInfo.builder()
                         .jumunDetail(jumunDetail)
                         .trackingNumber(shippingInfoRequestDto.getTrackingNumber())
                         .amount(shippingInfoRequestDto.getAmount())
-                .build();
+                        .build();
 
                 shippingInfoRepository.save(shippingInfo);
             }
-        }
-        catch(Exception e){
-            log.error("운송장번호 등록 과정에서 오류 : jumunDetailId -> {}",jumunDetailId);
+        } catch (Exception e) {
+            log.error("운송장번호 등록 과정에서 오류 : jumunDetailId -> {}", jumunDetailId);
             return -2;
         }
 

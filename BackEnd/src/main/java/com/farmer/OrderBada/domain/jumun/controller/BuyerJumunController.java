@@ -1,6 +1,7 @@
 package com.farmer.OrderBada.domain.jumun.controller;
 
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunRequestDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunResponseDto;
 import com.farmer.OrderBada.domain.jumun.service.JumunService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -16,13 +17,49 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@Tag(name = "Order API", description = "OrderBada의 주문 관련 구매자용 REST API 명세를 제공")
-@RequestMapping("/order")
+@Tag(name = "Order BUYER API", description = "OrderBada의 주문 관련 구매자용 REST API 명세를 제공")
+@RequestMapping("/jumun")
 public class BuyerJumunController {
     private static final String SUCCESS = "success";
     private static final String FAIL = "fail";
+
     @Autowired
     private JumunService jumunService;
+
+    @GetMapping("/{jumunId}")
+    @Operation(summary = "주문 단일 조회하기", description = "jumunId로 주문정보 조회")
+    public ResponseEntity<?> getJumun(@PathVariable Long jumunId) {
+        log.info("단일 주문 조회 시도 : jumunId={}", jumunId);
+
+        Map<String, Object> resultMap = new HashMap<>();
+        HttpStatus status = HttpStatus.OK;
+
+        try {
+            JumunResponseDto jumunResponseDto = jumunService.getJumun(jumunId);
+
+            resultMap.put("message", SUCCESS);
+            resultMap.put("jumun", jumunResponseDto);
+            status = HttpStatus.OK;
+        } catch (IllegalArgumentException e) {
+            // 주문 존재하지 않음
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.NOT_FOUND;
+        } catch (SecurityException e) {
+            // 다른 사용자 주문 조회
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.FORBIDDEN;
+        } catch (IllegalStateException e) {
+            // 주문은 존재하나, 상세가 없음
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.CONFLICT;
+        } catch (Exception e) {
+            log.error("주문 조회 중 서버 오류 : jumunId={}", jumunId, e);
+            resultMap.put("message", "주문 조회 중 오류가 발생했습니다.");
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
 
     @PostMapping
     @Operation(summary = "주문 등록하기", description = "상품정보 및 주소정보 받아서 주문 등록하기")
