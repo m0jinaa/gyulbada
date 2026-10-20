@@ -5,8 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface JumunRepository extends JpaRepository<Jumun,Long> {
+public interface JumunRepository extends JpaRepository<Jumun, Long> {
 
-
-    Jumun searchByJumunId(long jumunId);
+    Jumun findByJumunId(Long jumunId);
 }

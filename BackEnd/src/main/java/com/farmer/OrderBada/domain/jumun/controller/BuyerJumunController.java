@@ -1,6 +1,7 @@
 package com.farmer.OrderBada.domain.jumun.controller;
 
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunRequestDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunResponseDto;
 import com.farmer.OrderBada.domain.jumun.service.JumunService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,13 +35,30 @@ public class BuyerJumunController {
         HttpStatus status = HttpStatus.OK;
 
         try {
+            JumunResponseDto jumunResponseDto = jumunService.getJumun(jumunId);
 
+            resultMap.put("message", SUCCESS);
+            resultMap.put("jumun", jumunResponseDto);
+            status = HttpStatus.OK;
+        } catch (IllegalArgumentException e) {
+            // 주문 존재하지 않음
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.NOT_FOUND;
+        } catch (SecurityException e) {
+            // 다른 사용자 주문 조회
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.FORBIDDEN;
+        } catch (IllegalStateException e) {
+            // 주문은 존재하나, 상세가 없음
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.CONFLICT;
         } catch (Exception e) {
-
+            log.error("주문 조회 중 서버 오류 : jumunId={}", jumunId, e);
+            resultMap.put("message", "주문 조회 중 오류가 발생했습니다.");
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
         }
 
         return new ResponseEntity<>(resultMap, status);
-
     }
 
     @PostMapping
