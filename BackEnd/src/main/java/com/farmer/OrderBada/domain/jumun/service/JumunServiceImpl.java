@@ -113,6 +113,7 @@ public class JumunServiceImpl implements JumunService {
                     .receiverAddress(jumunDetailRequestDto.getReceiverAddress())
                     .receiverAddressDetail(jumunDetailRequestDto.getReceiverAddressDetail())
                     .product(product)
+                    .price(product.getPrice())
                     .amount(jumunDetailRequestDto.getAmount())
                     .shippingMessage(jumunDetailRequestDto.getShippingMessage())
                     .build();

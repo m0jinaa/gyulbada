@@ -33,6 +33,8 @@ public class JumunDetail {
     @JoinColumn(name = "productId")
     private Product product;
 
+    private int price;
+
     private int amount;
 
     private String shippingMessage;

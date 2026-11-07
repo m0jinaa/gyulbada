@@ -31,6 +31,8 @@ public class JumunDetailResponseDto {
 
     private ProductSummaryDto product;
 
+    private Integer price;
+
     private Integer amount;
 
     private String shippingMessage;
@@ -47,6 +49,7 @@ public class JumunDetailResponseDto {
                 .senderName(jumunDetail.getSenderName())
                 .senderContact(jumunDetail.getSenderContact())
                 .product(ProductSummaryDto.toDto(jumunDetail.getProduct()))
+                .price(jumunDetail.getPrice())
                 .amount(jumunDetail.getAmount())
                 .shippingMessage(jumunDetail.getShippingMessage())
                 .shippingState(jumunDetail.getShippingState())

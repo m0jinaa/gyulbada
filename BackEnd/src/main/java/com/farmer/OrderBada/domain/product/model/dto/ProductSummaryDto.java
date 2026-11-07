@@ -17,14 +17,11 @@ public class ProductSummaryDto {
 
     private String imageUrl;
 
-    private Integer price;
-
     public static ProductSummaryDto toDto(Product p) {
         return ProductSummaryDto.builder()
                 .productId(p.getProductId())
                 .name(p.getName())
                 .imageUrl(p.getImageUrl())
-                .price(p.getPrice())
                 .build();
     }
 }
