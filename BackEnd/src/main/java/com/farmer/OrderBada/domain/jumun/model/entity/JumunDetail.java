@@ -1,9 +1,9 @@
 package com.farmer.OrderBada.domain.jumun.model.entity;
 
+import com.farmer.OrderBada.domain.jumun.model.enums.ShippingState;
 import com.farmer.OrderBada.domain.product.model.entity.Product;
 import jakarta.persistence.*;
 import lombok.*;
-import lombok.Builder.Default;
 
 @Entity
 @Getter
@@ -37,5 +37,8 @@ public class JumunDetail {
 
     private String shippingMessage;
 
-    private int state;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private ShippingState shippingState = ShippingState.WAITING;
 }

@@ -1,6 +1,7 @@
 package com.farmer.OrderBada.domain.jumun.model.dto;
 
 import com.farmer.OrderBada.domain.jumun.model.entity.JumunDetail;
+import com.farmer.OrderBada.domain.jumun.model.enums.ShippingState;
 import com.farmer.OrderBada.domain.product.model.dto.ProductDto;
 
 import lombok.AllArgsConstructor;
@@ -34,7 +35,7 @@ public class JumunDetailResponseDto {
 
     private String shippingMessage;
 
-    private Integer state;
+    private ShippingState shippingState;
 
     public static JumunDetailResponseDto toDto(JumunDetail jumunDetail) {
         return JumunDetailResponseDto.builder()
@@ -48,7 +49,7 @@ public class JumunDetailResponseDto {
                 .product(ProductDto.toDto(jumunDetail.getProduct()))
                 .amount(jumunDetail.getAmount())
                 .shippingMessage(jumunDetail.getShippingMessage())
-                .state(jumunDetail.getState())
+                .shippingState(jumunDetail.getShippingState())
                 .build();
     }
 }

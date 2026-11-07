@@ -1,5 +1,6 @@
 package com.farmer.OrderBada.domain.jumun.model.entity;
 
+import com.farmer.OrderBada.domain.jumun.model.enums.PaymentState;
 import com.farmer.OrderBada.domain.user.model.entity.User;
 import jakarta.persistence.*;
 import lombok.*;
@@ -23,4 +24,9 @@ public class Jumun {
     private User buyer;
 
     private LocalDateTime date;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private PaymentState paymentState = PaymentState.WAITING;
 }
