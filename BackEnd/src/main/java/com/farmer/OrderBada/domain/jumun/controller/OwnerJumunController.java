@@ -43,6 +43,27 @@ public class OwnerJumunController {
     @Value("${example.emailContent}")
     private String emailContent;
 
+    // 주문 관련 API
+
+    @GetMapping
+    @Operation(tags = "")
+    public ResponseEntity<?> getJumunList() {
+        log.info("주문 목록 가져오기");
+
+        Map<String, Object> resultMap = new HashMap<>();
+        HttpStatus status;
+
+        try {
+            status = HttpStatus.OK;
+        } catch (Exception e) {
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
+
+    // 배송 관련 API
+
     @PostMapping("/email")
     @Operation(tags = "택배사로 메일 전송", description = "선택한 주문 목록을 엑셀로 만들어 택배사 이메일로 전송합니다.")
     public ResponseEntity<?> sendEmail(@RequestBody List<Long> idList) {

@@ -1,5 +1,6 @@
 package com.farmer.OrderBada.domain.jumun.controller;
 
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunListResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunResponseDto;
 import com.farmer.OrderBada.domain.jumun.service.JumunService;
@@ -13,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -25,6 +27,33 @@ public class BuyerJumunController {
 
     @Autowired
     private JumunService jumunService;
+
+    @GetMapping
+    @Operation(summary = "주문 리스트 조회하기", description = "로그인한 유저의 주문리스트 조회")
+    public ResponseEntity<?> getJumunList() {
+        log.info("주문 리스트 조회 시도");
+
+        Map<String, Object> resultMap = new HashMap<>();
+        HttpStatus status = HttpStatus.OK;
+
+        try {
+            List<JumunListResponseDto> jumunListResponseDto = jumunService.getJumunList();
+
+            resultMap.put("message", SUCCESS);
+            resultMap.put("jumunList", jumunListResponseDto);
+            status = HttpStatus.OK;
+        } catch (IllegalStateException e) {
+            // 주문은 존재하나, 상세가 없는 주문이 존재
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.CONFLICT;
+        } catch (Exception e) {
+            log.error("주문 리스트 조회 중 서버 오류", e);
+            resultMap.put("message", "주문 리스트 조회 중 오류가 발생했습니다.");
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
 
     @GetMapping("/{jumunId}")
     @Operation(summary = "주문 단일 조회하기", description = "jumunId로 주문정보 조회")
