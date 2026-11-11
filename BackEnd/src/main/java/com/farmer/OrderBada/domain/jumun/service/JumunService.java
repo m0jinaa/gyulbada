@@ -21,6 +21,8 @@ public interface JumunService {
     // Owner API
     List<JumunPaymentResponseDto> getJumunPaymentList(PaymentState paymentState);
 
+    void confirmPayment(Long jumunId);
+
     List<ExcelDto> getJumunListForEmail(List<Long> idList);
 
     int setTrackingNumber(Long orderId, List<ShippingInfoRequestDto> shippingInfoRequestList);

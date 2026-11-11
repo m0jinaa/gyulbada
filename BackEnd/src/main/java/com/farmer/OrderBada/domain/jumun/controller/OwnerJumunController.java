@@ -16,7 +16,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -65,7 +67,7 @@ public class OwnerJumunController {
             resultMap.put("jumunPaymentList", jumunPaymentResponseDtoList);
             status = HttpStatus.OK;
 
-        } catch (SecurityException e) {
+        } catch (AccessDeniedException e) {
             // 판매자가 아닌 사용자의 접근
             resultMap.put("message", e.getMessage());
             status = HttpStatus.FORBIDDEN;
@@ -83,6 +85,43 @@ public class OwnerJumunController {
 
         return new ResponseEntity<>(resultMap, status);
     }
+
+    // 결제 상태 변경 API
+    // WAITING -> PAID
+    @PostMapping("/payment/{jumunId}/payment-confirm")
+    @Operation(summary = "주문 입금 확인", description = "판매자가 주문의 입금을 확인하여 결제 상태를 PAID로 변경")
+    public ResponseEntity<?> updateJumunPaymentState(@PathVariable Long jumunId) {
+        log.info("입금 확인 : {}", jumunId);
+
+        Map<String, Object> resultMap = new HashMap<>();
+        HttpStatus status;
+
+        try {
+            jumunService.confirmPayment(jumunId);
+
+            resultMap.put("message", SUCCESS);
+            status = HttpStatus.OK;
+
+        } catch (AccessDeniedException e) {
+            // 판매자가 아닌 사용자의 접근
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.FORBIDDEN;
+
+        } catch (ResponseStatusException e) {
+            // 없는 주문, 취소된 주문, 이미 처리 완료된 주문
+            resultMap.put("message", e.getReason());
+            status = HttpStatus.valueOf(e.getStatusCode().value());
+
+        } catch (Exception e) {
+            log.error("입금 확인 처리 중 서버 오류", e);
+            resultMap.put("message", "입금 확인 처리 중 오류가 발생했습니다.");
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
+
+    // 주문 상세 목록 조회
 
     @GetMapping
     @Operation(tags = "")

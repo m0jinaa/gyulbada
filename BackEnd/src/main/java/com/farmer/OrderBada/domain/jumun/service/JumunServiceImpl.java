@@ -11,6 +11,7 @@ import com.farmer.OrderBada.domain.jumun.model.entity.Jumun;
 import com.farmer.OrderBada.domain.jumun.model.entity.JumunDetail;
 import com.farmer.OrderBada.domain.jumun.model.entity.ShippingInfo;
 import com.farmer.OrderBada.domain.jumun.model.enums.PaymentState;
+import com.farmer.OrderBada.domain.jumun.model.enums.ShippingState;
 import com.farmer.OrderBada.domain.jumun.model.repository.JumunDetailRepository;
 import com.farmer.OrderBada.domain.jumun.model.repository.JumunRepository;
 import com.farmer.OrderBada.domain.jumun.model.repository.ShippingInfoRepository;
@@ -22,7 +23,11 @@ import com.farmer.OrderBada.domain.user.service.UserService;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -181,7 +186,7 @@ public class JumunServiceImpl implements JumunService {
 
         if (!jumun.getBuyer().getUserId().equals(user.getUserId())) {
             log.warn("주문 조회 권한 없음 : userId={}, jumunId={}", user.getUserId(), jumunId);
-            throw new SecurityException("해당 주문을 조회할 권한이 없습니다.");
+            throw new AccessDeniedException("해당 주문을 조회할 권한이 없습니다.");
         }
 
         // 주문아이디로 주문상세(들) 조회
@@ -207,7 +212,7 @@ public class JumunServiceImpl implements JumunService {
 
         // 판매자인지 확인
         if (!OWNER.equals(user.getRole())) {
-            throw new SecurityException("주문을 조회할 권한이 없습니다.");
+            throw new AccessDeniedException("주문을 조회할 권한이 없습니다.");
         }
 
         // 주문리스트 조회
@@ -245,6 +250,41 @@ public class JumunServiceImpl implements JumunService {
         }).toList();
     }
 
+    @Override
+    @Transactional
+    public void confirmPayment(Long jumunId) {
+        User user = userService.getLoginedUser();
+
+        if (!OWNER.equals(user.getRole())) {
+            throw new AccessDeniedException("주문 상태를 변경할 권한이 없습니다.");
+        }
+
+        Jumun jumun = jumunRepository.findByJumunId(jumunId);
+
+        // 없는 주문
+        if (jumun == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.");
+        }
+
+        if (PaymentState.CANCELLED.equals(jumun.getPaymentState())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "취소된 주문의 결제 상태는 변경할 수 없습니다.");
+        } else if (PaymentState.REFUNDED.equals(jumun.getPaymentState())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "환불 처리 된 주문의 결제 상태는 변경할 수 없습니다.");
+        } else if (PaymentState.PAID.equals(jumun.getPaymentState())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 처리 완료된 주문입니다.");
+        } else if (PaymentState.WAITING.equals(jumun.getPaymentState())) {
+            jumun.setPaymentState(PaymentState.PAID);
+
+            List<JumunDetail> jumunDetailList = jumunDetailRepository.findByJumun_JumunId(jumunId);
+
+            // 이 주문에 속한 주문 상세들 배송상태도 변경
+            for (JumunDetail jumunDetail : jumunDetailList) {
+                jumunDetail.setShippingState(ShippingState.PREPARING);
+            }
+        }
+    }
+
+    // 배송 관련 functions
     @Override
     public List<ExcelDto> getJumunListForEmail(List<Long> idList) {
 
