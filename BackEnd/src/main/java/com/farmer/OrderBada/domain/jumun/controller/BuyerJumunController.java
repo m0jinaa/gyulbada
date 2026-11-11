@@ -19,7 +19,7 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@Tag(name = "Order BUYER API", description = "OrderBada의 주문 관련 구매자용 REST API 명세를 제공")
+@Tag(name = "주문 관련 사용자 API", description = "OrderBada의 주문 관련 사용자용 REST API 명세를 제공")
 @RequestMapping("/jumun")
 public class BuyerJumunController {
     private static final String SUCCESS = "success";

@@ -1,8 +1,10 @@
 package com.farmer.OrderBada.domain.jumun.controller;
 
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunPaymentResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.MailDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.ShippingInfoRequestDto;
+import com.farmer.OrderBada.domain.jumun.model.enums.PaymentState;
 import com.farmer.OrderBada.domain.jumun.service.ExcelService;
 import com.farmer.OrderBada.domain.jumun.service.JumunService;
 import com.farmer.OrderBada.domain.jumun.service.MailService;
@@ -22,7 +24,7 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@Tag(name = "Order OWNER API", description = "OrderBada의 주문 관련 판매자용 REST API 명세를 제공")
+@Tag(name = "주문 관련 판매자 API", description = "OrderBada의 주문 관련 판매자용 REST API 명세를 제공")
 @RequestMapping("/owner/jumun")
 public class OwnerJumunController {
     private static final String SUCCESS = "success";
@@ -44,6 +46,43 @@ public class OwnerJumunController {
     private String emailContent;
 
     // 주문 관련 API
+
+    // 결제 상태 조회
+    // paymentState가 없으면 모든 결제 상태 조회
+    // paymentState가 있으면 해당 결제 상태 조회
+    @GetMapping("/payment")
+    @Operation(summary = "결제 상태별 주문 조회", description = "전체 주문 또는 결제 상태별 주문 목록을 조회")
+    public ResponseEntity<?> getJumunPaymentList(@RequestParam(required = false) PaymentState paymentState) {
+        log.info("결제 상태 조회 : {}", paymentState);
+
+        Map<String, Object> resultMap = new HashMap<>();
+        HttpStatus status;
+
+        try {
+            List<JumunPaymentResponseDto> jumunPaymentResponseDtoList = jumunService.getJumunPaymentList(paymentState);
+
+            resultMap.put("message", SUCCESS);
+            resultMap.put("jumunPaymentList", jumunPaymentResponseDtoList);
+            status = HttpStatus.OK;
+
+        } catch (SecurityException e) {
+            // 판매자가 아닌 사용자의 접근
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.FORBIDDEN;
+
+        } catch (IllegalStateException e) {
+            // 주문은 존재하나, 상세가 없는 주문이 존재
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.CONFLICT;
+
+        } catch (Exception e) {
+            log.error("주문 리스트 조회 중 서버 오류", e);
+            resultMap.put("message", "주문 리스트 조회 중 오류가 발생했습니다.");
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
 
     @GetMapping
     @Operation(tags = "")

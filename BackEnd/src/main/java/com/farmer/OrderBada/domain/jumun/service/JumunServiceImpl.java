@@ -3,12 +3,14 @@ package com.farmer.OrderBada.domain.jumun.service;
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunDetailRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunListResponseDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunPaymentResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.ShippingInfoRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.entity.Jumun;
 import com.farmer.OrderBada.domain.jumun.model.entity.JumunDetail;
 import com.farmer.OrderBada.domain.jumun.model.entity.ShippingInfo;
+import com.farmer.OrderBada.domain.jumun.model.enums.PaymentState;
 import com.farmer.OrderBada.domain.jumun.model.repository.JumunDetailRepository;
 import com.farmer.OrderBada.domain.jumun.model.repository.JumunRepository;
 import com.farmer.OrderBada.domain.jumun.model.repository.ShippingInfoRepository;
@@ -22,7 +24,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class JumunServiceImpl implements JumunService {
+
+    final String OWNER = "OWNER";
 
     @Autowired
     JumunDetailRepository jumunDetailRepository;
@@ -46,6 +49,8 @@ public class JumunServiceImpl implements JumunService {
 
     @Autowired
     ProductRepository productRepository;
+
+    // <---------------- Buyer API ------------------>
 
     @Override
     @Transactional
@@ -193,6 +198,53 @@ public class JumunServiceImpl implements JumunService {
     }
 
     // <---------------- Owner API ------------------>
+
+    @Override
+    @Transactional
+    public List<JumunPaymentResponseDto> getJumunPaymentList(PaymentState paymentState) {
+        // 로그인한 유저 확인
+        User user = userService.getLoginedUser();
+
+        // 판매자인지 확인
+        if (!OWNER.equals(user.getRole())) {
+            throw new SecurityException("주문을 조회할 권한이 없습니다.");
+        }
+
+        // 주문리스트 조회
+        List<Jumun> jumunList;
+
+        if (paymentState == null) {
+            jumunList = jumunRepository.findAllByOrderByDateDesc();
+        } else {
+            jumunList = jumunRepository.findByPaymentStateOrderByDateAsc(paymentState);
+        }
+
+        // 주문이 없는 경우
+        if (jumunList.isEmpty()) {
+            return List.of();
+        }
+
+        // 주문 번호만 추출
+        List<Long> jumunIdList = jumunList.stream().map(Jumun::getJumunId).toList();
+
+        // 주문 상세 일괄 조회
+        List<JumunDetail> jumunDetailList = jumunDetailRepository.findByJumun_JumunIdIn(jumunIdList);
+
+        // 주문 아이디별로 주문 상세 묶기
+        Map<Long, List<JumunDetail>> jumunDetailMap = jumunDetailList.stream()
+                .collect(Collectors.groupingBy(d -> d.getJumun().getJumunId()));
+
+        return jumunList.stream().map((j) -> {
+            List<JumunDetail> detailList = jumunDetailMap.get(j.getJumunId());
+
+            if (detailList == null || detailList.isEmpty()) {
+                log.error("주문 상세 존재하지 않음 : jumunId={}", j.getJumunId());
+                throw new IllegalStateException("주문 상세 정보가 없는 주문이 존재합니다.");
+            }
+            return JumunPaymentResponseDto.toDto(j, detailList);
+        }).toList();
+    }
+
     @Override
     public List<ExcelDto> getJumunListForEmail(List<Long> idList) {
 
