@@ -18,6 +18,8 @@ public interface JumunService {
 
     JumunResponseDto getJumun(Long jumunId);
 
+    void cancelJumun(Long jumunId);
+
     // Owner API
     List<JumunPaymentResponseDto> getJumunPaymentList(PaymentState paymentState);
 

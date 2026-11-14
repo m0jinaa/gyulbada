@@ -24,7 +24,6 @@ import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -200,6 +199,54 @@ public class JumunServiceImpl implements JumunService {
 
         // DTO로 변환해서 리턴
         return JumunResponseDto.toDto(jumun, jumunDetailList);
+    }
+
+    // 주문 취소
+    @Override
+    @Transactional
+    public void cancelJumun(Long jumunId) {
+        // 로그인한 유저 확인
+        User user = userService.getLoginedUser();
+
+        // 로그인한 유저가 만든 주문의 아이디인지 확인하면서 조회
+        Jumun jumun = jumunRepository.findByJumunId(jumunId);
+
+        log.info("취소하려는 주문 : jumun={}", jumun);
+
+        if (jumun == null) {
+            log.warn("주문 존재하지 않음 : jumunId={}", jumunId);
+            throw new IllegalArgumentException("존재하지 않는 주문입니다.");
+        }
+
+        if (!jumun.getBuyer().getUserId().equals(user.getUserId())) {
+            log.warn("주문 취소 권한 없음 : userId={}, jumunId={}", user.getUserId(), jumunId);
+            throw new AccessDeniedException("해당 주문을 취소할 권한이 없습니다.");
+        }
+
+        if (PaymentState.CANCELLED.equals(jumun.getPaymentState())) {
+            log.warn("이미 취소된 주문 : jumunId={}", jumunId);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 취소 완료된 주문입니다.");
+        }
+
+        if (PaymentState.PAID.equals(jumun.getPaymentState())) {
+            log.warn("이미 결제된 주문 취소 요청 : jumunId={}", jumunId);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 결제된 주문입니다. 판매자에게 문의해주세요.");
+        }
+
+        // 주문아이디로 주문상세(들) 조회
+        List<JumunDetail> jumunDetailList = jumunDetailRepository.findByJumun_JumunId(jumunId);
+
+        // 존재하지않거나 비어있을 경우
+        if (jumunDetailList.isEmpty()) {
+            log.error("주문 상세 존재하지 않음 : jumunId={}", jumunId);
+            throw new IllegalStateException("주문 상세 정보가 존재하지 않습니다.");
+        }
+
+        for (JumunDetail j : jumunDetailList) {
+            j.setShippingState(ShippingState.CANCELLED);
+        }
+
+        jumun.setPaymentState(PaymentState.CANCELLED);
     }
 
     // <---------------- Owner API ------------------>
