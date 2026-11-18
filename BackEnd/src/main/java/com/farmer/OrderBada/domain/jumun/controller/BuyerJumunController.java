@@ -11,7 +11,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -19,7 +21,7 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@Tag(name = "Order BUYER API", description = "OrderBada의 주문 관련 구매자용 REST API 명세를 제공")
+@Tag(name = "주문 관련 사용자 API", description = "OrderBada의 주문 관련 사용자용 REST API 명세를 제공")
 @RequestMapping("/jumun")
 public class BuyerJumunController {
     private static final String SUCCESS = "success";
@@ -136,4 +138,48 @@ public class BuyerJumunController {
                     HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
+
+    // 주문 취소
+    @PostMapping("/{jumunId}/cancel")
+    @Operation(summary = "주문 취소", description = "구매자가 입금 전에 주문 취소")
+    public ResponseEntity<?> updateJumunPaymentState(@PathVariable Long jumunId) {
+        log.info("주문 취소 : {}", jumunId);
+
+        Map<String, Object> resultMap = new HashMap<>();
+        HttpStatus status;
+
+        try {
+            jumunService.cancelJumun(jumunId);
+
+            resultMap.put("message", SUCCESS);
+            status = HttpStatus.OK;
+
+        } catch (IllegalArgumentException e) {
+            // 잘못된 주문번호
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.NOT_FOUND;
+
+        } catch (AccessDeniedException e) {
+            // 로그인 유저와 주문자가 일치하지 않음
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.FORBIDDEN;
+
+        } catch (IllegalStateException e) {
+            // 주문은 존재하나, 상세가 없음
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.CONFLICT;
+        } catch (ResponseStatusException e) {
+            // 없는 주문, 취소된 주문, 이미 처리 완료된 주문
+            resultMap.put("message", e.getReason());
+            status = HttpStatus.valueOf(e.getStatusCode().value());
+
+        } catch (Exception e) {
+            log.error("입금 확인 처리 중 서버 오류", e);
+            resultMap.put("message", "입금 확인 처리 중 오류가 발생했습니다.");
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
+
 }

@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.farmer.OrderBada.domain.jumun.model.entity.Jumun;
 import com.farmer.OrderBada.domain.jumun.model.entity.JumunDetail;
+import com.farmer.OrderBada.domain.jumun.model.enums.PaymentState;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -26,6 +27,8 @@ public class JumunListResponseDto {
     private String representativeSummary;
     private Integer totalAmount;
 
+    private PaymentState paymentState;
+
     public static JumunListResponseDto toDto(Jumun jumun, List<JumunDetail> jumunDetailList) {
         String representativeSummary = jumunDetailList.get(0)
                 .getProduct()
@@ -41,6 +44,7 @@ public class JumunListResponseDto {
                 .createdAt(jumun.getDate())
                 .representativeSummary(representativeSummary)
                 .totalAmount(jumunDetailList.stream().mapToInt(JumunDetail::getAmount).sum())
+                .paymentState(jumun.getPaymentState())
                 .build();
     }
 }

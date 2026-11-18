@@ -3,12 +3,15 @@ package com.farmer.OrderBada.domain.jumun.service;
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunDetailRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunListResponseDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunPaymentResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.ShippingInfoRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.entity.Jumun;
 import com.farmer.OrderBada.domain.jumun.model.entity.JumunDetail;
 import com.farmer.OrderBada.domain.jumun.model.entity.ShippingInfo;
+import com.farmer.OrderBada.domain.jumun.model.enums.PaymentState;
+import com.farmer.OrderBada.domain.jumun.model.enums.ShippingState;
 import com.farmer.OrderBada.domain.jumun.model.repository.JumunDetailRepository;
 import com.farmer.OrderBada.domain.jumun.model.repository.JumunRepository;
 import com.farmer.OrderBada.domain.jumun.model.repository.ShippingInfoRepository;
@@ -20,9 +23,11 @@ import com.farmer.OrderBada.domain.user.service.UserService;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +36,8 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 public class JumunServiceImpl implements JumunService {
+
+    final String OWNER = "OWNER";
 
     @Autowired
     JumunDetailRepository jumunDetailRepository;
@@ -46,6 +53,8 @@ public class JumunServiceImpl implements JumunService {
 
     @Autowired
     ProductRepository productRepository;
+
+    // <---------------- Buyer API ------------------>
 
     @Override
     @Transactional
@@ -113,6 +122,7 @@ public class JumunServiceImpl implements JumunService {
                     .receiverAddress(jumunDetailRequestDto.getReceiverAddress())
                     .receiverAddressDetail(jumunDetailRequestDto.getReceiverAddressDetail())
                     .product(product)
+                    .price(product.getPrice())
                     .amount(jumunDetailRequestDto.getAmount())
                     .shippingMessage(jumunDetailRequestDto.getShippingMessage())
                     .build();
@@ -175,7 +185,7 @@ public class JumunServiceImpl implements JumunService {
 
         if (!jumun.getBuyer().getUserId().equals(user.getUserId())) {
             log.warn("주문 조회 권한 없음 : userId={}, jumunId={}", user.getUserId(), jumunId);
-            throw new SecurityException("해당 주문을 조회할 권한이 없습니다.");
+            throw new AccessDeniedException("해당 주문을 조회할 권한이 없습니다.");
         }
 
         // 주문아이디로 주문상세(들) 조회
@@ -191,7 +201,137 @@ public class JumunServiceImpl implements JumunService {
         return JumunResponseDto.toDto(jumun, jumunDetailList);
     }
 
+    // 주문 취소
+    @Override
+    @Transactional
+    public void cancelJumun(Long jumunId) {
+        // 로그인한 유저 확인
+        User user = userService.getLoginedUser();
+
+        // 로그인한 유저가 만든 주문의 아이디인지 확인하면서 조회
+        Jumun jumun = jumunRepository.findByJumunId(jumunId);
+
+        log.info("취소하려는 주문 : jumun={}", jumun);
+
+        if (jumun == null) {
+            log.warn("주문 존재하지 않음 : jumunId={}", jumunId);
+            throw new IllegalArgumentException("존재하지 않는 주문입니다.");
+        }
+
+        if (!jumun.getBuyer().getUserId().equals(user.getUserId())) {
+            log.warn("주문 취소 권한 없음 : userId={}, jumunId={}", user.getUserId(), jumunId);
+            throw new AccessDeniedException("해당 주문을 취소할 권한이 없습니다.");
+        }
+
+        if (PaymentState.CANCELLED.equals(jumun.getPaymentState())) {
+            log.warn("이미 취소된 주문 : jumunId={}", jumunId);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 취소 완료된 주문입니다.");
+        }
+
+        if (PaymentState.PAID.equals(jumun.getPaymentState())) {
+            log.warn("이미 결제된 주문 취소 요청 : jumunId={}", jumunId);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 결제된 주문입니다. 판매자에게 문의해주세요.");
+        }
+
+        // 주문아이디로 주문상세(들) 조회
+        List<JumunDetail> jumunDetailList = jumunDetailRepository.findByJumun_JumunId(jumunId);
+
+        // 존재하지않거나 비어있을 경우
+        if (jumunDetailList.isEmpty()) {
+            log.error("주문 상세 존재하지 않음 : jumunId={}", jumunId);
+            throw new IllegalStateException("주문 상세 정보가 존재하지 않습니다.");
+        }
+
+        for (JumunDetail j : jumunDetailList) {
+            j.setShippingState(ShippingState.CANCELLED);
+        }
+
+        jumun.setPaymentState(PaymentState.CANCELLED);
+    }
+
     // <---------------- Owner API ------------------>
+
+    @Override
+    @Transactional
+    public List<JumunPaymentResponseDto> getJumunPaymentList(PaymentState paymentState) {
+        // 로그인한 유저 확인
+        User user = userService.getLoginedUser();
+
+        // 판매자인지 확인
+        if (!OWNER.equals(user.getRole())) {
+            throw new AccessDeniedException("주문을 조회할 권한이 없습니다.");
+        }
+
+        // 주문리스트 조회
+        List<Jumun> jumunList;
+
+        if (paymentState == null) {
+            jumunList = jumunRepository.findAllByOrderByDateDesc();
+        } else {
+            jumunList = jumunRepository.findByPaymentStateOrderByDateAsc(paymentState);
+        }
+
+        // 주문이 없는 경우
+        if (jumunList.isEmpty()) {
+            return List.of();
+        }
+
+        // 주문 번호만 추출
+        List<Long> jumunIdList = jumunList.stream().map(Jumun::getJumunId).toList();
+
+        // 주문 상세 일괄 조회
+        List<JumunDetail> jumunDetailList = jumunDetailRepository.findByJumun_JumunIdIn(jumunIdList);
+
+        // 주문 아이디별로 주문 상세 묶기
+        Map<Long, List<JumunDetail>> jumunDetailMap = jumunDetailList.stream()
+                .collect(Collectors.groupingBy(d -> d.getJumun().getJumunId()));
+
+        return jumunList.stream().map((j) -> {
+            List<JumunDetail> detailList = jumunDetailMap.get(j.getJumunId());
+
+            if (detailList == null || detailList.isEmpty()) {
+                log.error("주문 상세 존재하지 않음 : jumunId={}", j.getJumunId());
+                throw new IllegalStateException("주문 상세 정보가 없는 주문이 존재합니다.");
+            }
+            return JumunPaymentResponseDto.toDto(j, detailList);
+        }).toList();
+    }
+
+    @Override
+    @Transactional
+    public void confirmPayment(Long jumunId) {
+        User user = userService.getLoginedUser();
+
+        if (!OWNER.equals(user.getRole())) {
+            throw new AccessDeniedException("주문 상태를 변경할 권한이 없습니다.");
+        }
+
+        Jumun jumun = jumunRepository.findByJumunId(jumunId);
+
+        // 없는 주문
+        if (jumun == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문을 찾을 수 없습니다.");
+        }
+
+        if (PaymentState.CANCELLED.equals(jumun.getPaymentState())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "취소된 주문의 결제 상태는 변경할 수 없습니다.");
+        } else if (PaymentState.REFUNDED.equals(jumun.getPaymentState())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "환불 처리 된 주문의 결제 상태는 변경할 수 없습니다.");
+        } else if (PaymentState.PAID.equals(jumun.getPaymentState())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 처리 완료된 주문입니다.");
+        } else if (PaymentState.WAITING.equals(jumun.getPaymentState())) {
+            jumun.setPaymentState(PaymentState.PAID);
+
+            List<JumunDetail> jumunDetailList = jumunDetailRepository.findByJumun_JumunId(jumunId);
+
+            // 이 주문에 속한 주문 상세들 배송상태도 변경
+            for (JumunDetail jumunDetail : jumunDetailList) {
+                jumunDetail.setShippingState(ShippingState.PREPARING);
+            }
+        }
+    }
+
+    // 배송 관련 functions
     @Override
     public List<ExcelDto> getJumunListForEmail(List<Long> idList) {
 

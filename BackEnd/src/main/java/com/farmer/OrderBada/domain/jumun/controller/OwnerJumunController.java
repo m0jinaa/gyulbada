@@ -1,8 +1,10 @@
 package com.farmer.OrderBada.domain.jumun.controller;
 
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunPaymentResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.MailDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.ShippingInfoRequestDto;
+import com.farmer.OrderBada.domain.jumun.model.enums.PaymentState;
 import com.farmer.OrderBada.domain.jumun.service.ExcelService;
 import com.farmer.OrderBada.domain.jumun.service.JumunService;
 import com.farmer.OrderBada.domain.jumun.service.MailService;
@@ -14,7 +16,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -22,7 +26,7 @@ import java.util.Map;
 
 @Slf4j
 @RestController
-@Tag(name = "Order OWNER API", description = "OrderBada의 주문 관련 판매자용 REST API 명세를 제공")
+@Tag(name = "주문 관련 판매자 API", description = "OrderBada의 주문 관련 판매자용 REST API 명세를 제공")
 @RequestMapping("/owner/jumun")
 public class OwnerJumunController {
     private static final String SUCCESS = "success";
@@ -44,6 +48,80 @@ public class OwnerJumunController {
     private String emailContent;
 
     // 주문 관련 API
+
+    // 결제 상태 조회
+    // paymentState가 없으면 모든 결제 상태 조회
+    // paymentState가 있으면 해당 결제 상태 조회
+    @GetMapping("/payment")
+    @Operation(summary = "결제 상태별 주문 조회", description = "전체 주문 또는 결제 상태별 주문 목록을 조회")
+    public ResponseEntity<?> getJumunPaymentList(@RequestParam(required = false) PaymentState paymentState) {
+        log.info("결제 상태 조회 : {}", paymentState);
+
+        Map<String, Object> resultMap = new HashMap<>();
+        HttpStatus status;
+
+        try {
+            List<JumunPaymentResponseDto> jumunPaymentResponseDtoList = jumunService.getJumunPaymentList(paymentState);
+
+            resultMap.put("message", SUCCESS);
+            resultMap.put("jumunPaymentList", jumunPaymentResponseDtoList);
+            status = HttpStatus.OK;
+
+        } catch (AccessDeniedException e) {
+            // 판매자가 아닌 사용자의 접근
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.FORBIDDEN;
+
+        } catch (IllegalStateException e) {
+            // 주문은 존재하나, 상세가 없는 주문이 존재
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.CONFLICT;
+
+        } catch (Exception e) {
+            log.error("주문 리스트 조회 중 서버 오류", e);
+            resultMap.put("message", "주문 리스트 조회 중 오류가 발생했습니다.");
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
+
+    // 결제 상태 변경 API
+    // WAITING -> PAID
+    @PostMapping("/payment/{jumunId}/payment-confirm")
+    @Operation(summary = "주문 입금 확인", description = "판매자가 주문의 입금을 확인하여 결제 상태를 PAID로 변경")
+    public ResponseEntity<?> updateJumunPaymentState(@PathVariable Long jumunId) {
+        log.info("입금 확인 : {}", jumunId);
+
+        Map<String, Object> resultMap = new HashMap<>();
+        HttpStatus status;
+
+        try {
+            jumunService.confirmPayment(jumunId);
+
+            resultMap.put("message", SUCCESS);
+            status = HttpStatus.OK;
+
+        } catch (AccessDeniedException e) {
+            // 판매자가 아닌 사용자의 접근
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.FORBIDDEN;
+
+        } catch (ResponseStatusException e) {
+            // 없는 주문, 취소된 주문, 이미 처리 완료된 주문
+            resultMap.put("message", e.getReason());
+            status = HttpStatus.valueOf(e.getStatusCode().value());
+
+        } catch (Exception e) {
+            log.error("입금 확인 처리 중 서버 오류", e);
+            resultMap.put("message", "입금 확인 처리 중 오류가 발생했습니다.");
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
+
+    // 주문 상세 목록 조회
 
     @GetMapping
     @Operation(tags = "")
