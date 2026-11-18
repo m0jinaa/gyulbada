@@ -1,5 +1,6 @@
 package com.farmer.OrderBada.domain.jumun.controller;
 
+import com.farmer.OrderBada.domain.jumun.model.dto.DeliveryInfoModifyDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunListResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunResponseDto;
@@ -182,4 +183,37 @@ public class BuyerJumunController {
         return new ResponseEntity<>(resultMap, status);
     }
 
+    @PatchMapping("/{jumunDetailId}/delivery")
+    @Operation(summary = "배송 정보 수정", description = "구매자가 배송 정보 수정")
+    public ResponseEntity<?> modifyDeliveryInfo(@PathVariable Long jumunDetailId,
+            @RequestBody DeliveryInfoModifyDto deliveryInfoModifyDto) {
+        log.info("배송 정보 수정 : {}", jumunDetailId);
+
+        Map<String, Object> resultMap = new HashMap<>();
+        HttpStatus status;
+
+        try {
+            jumunService.modifyDeliveryInfo(jumunDetailId, deliveryInfoModifyDto);
+
+            resultMap.put("message", SUCCESS);
+            status = HttpStatus.OK;
+
+        } catch (AccessDeniedException e) {
+            // 로그인 유저와 주문자가 일치하지 않음
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.FORBIDDEN;
+
+        } catch (ResponseStatusException e) {
+            // 주문상세 x, 배송 정보를 수정 할 수 없는 상태(preparing, delivering 등 waiting이 아닌 상태)인 주문상세
+            resultMap.put("message", e.getReason());
+            status = HttpStatus.valueOf(e.getStatusCode().value());
+
+        } catch (Exception e) {
+            log.error("배송 정보 수정 중 서버 오류", e);
+            resultMap.put("message", "배송 정보 수정 중 오류가 발생했습니다.");
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
+
+        return new ResponseEntity<>(resultMap, status);
+    }
 }

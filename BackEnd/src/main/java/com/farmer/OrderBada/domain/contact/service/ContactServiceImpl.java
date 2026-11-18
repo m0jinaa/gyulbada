@@ -45,6 +45,7 @@ public class ContactServiceImpl implements ContactService {
                 .phoneNumber2(contactDto.getPhoneNumber2())
                 .address(contactDto.getAddress())
                 .addressDetail(contactDto.getAddressDetail())
+                .entranceInstruction(contactDto.getEntranceInstruction())
                 .build();
 
         contactRepository.save(contact);
@@ -98,6 +99,7 @@ public class ContactServiceImpl implements ContactService {
             contact.setPhoneNumber2(contactDto.getPhoneNumber2());
             contact.setAddress(contactDto.getAddress());
             contact.setAddressDetail(contactDto.getAddressDetail());
+            contact.setEntranceInstruction(contactDto.getEntranceInstruction());
 
             return contactRepository.save(contact) != null;
         }

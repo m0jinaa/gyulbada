@@ -28,4 +28,6 @@ public class JumunDetailRequestDto {
     private Integer amount;
 
     private String shippingMessage;
+
+    private String entranceInstruction;
 }

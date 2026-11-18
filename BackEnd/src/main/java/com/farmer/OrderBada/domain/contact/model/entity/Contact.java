@@ -17,7 +17,7 @@ public class Contact {
     private Long contactId;
 
     @ManyToOne
-    @JoinColumn(name="user_id")
+    @JoinColumn(name = "user_id")
     private User user;
 
     private String nickname;
@@ -31,5 +31,7 @@ public class Contact {
     private String address;
 
     private String addressDetail;
+
+    private String entranceInstruction;
 
 }

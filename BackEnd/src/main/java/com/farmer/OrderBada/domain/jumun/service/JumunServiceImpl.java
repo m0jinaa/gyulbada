@@ -1,5 +1,6 @@
 package com.farmer.OrderBada.domain.jumun.service;
 
+import com.farmer.OrderBada.domain.jumun.model.dto.DeliveryInfoModifyDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunDetailRequestDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunListResponseDto;
@@ -125,6 +126,7 @@ public class JumunServiceImpl implements JumunService {
                     .price(product.getPrice())
                     .amount(jumunDetailRequestDto.getAmount())
                     .shippingMessage(jumunDetailRequestDto.getShippingMessage())
+                    .entranceInstruction((jumunDetailRequestDto.getEntranceInstruction()))
                     .build();
 
             jumunDetailRepository.save(jumunDetail);
@@ -247,6 +249,81 @@ public class JumunServiceImpl implements JumunService {
         }
 
         jumun.setPaymentState(PaymentState.CANCELLED);
+    }
+
+    @Override
+    @Transactional
+    public void modifyDeliveryInfo(Long jumunDetailId,
+            DeliveryInfoModifyDto deliveryInfoModifyDto) {
+
+        // 로그인한 유저 확인
+        User user = userService.getLoginedUser();
+
+        // 주문 상세 조회
+        JumunDetail jumunDetail = jumunDetailRepository.findByJumunDetailId(jumunDetailId);
+
+        if (jumunDetail == null) {
+            log.warn("주문 상세 존재하지 않음 : jumunDetailId={}", jumunDetailId);
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "존재하지 않는 주문 상세입니다.");
+        }
+
+        Jumun jumun = jumunDetail.getJumun();
+
+        // 본인 주문인지 확인
+        if (!jumun.getBuyer().getUserId().equals(user.getUserId())) {
+            log.warn("배송 정보 수정 권한 없음 : userId={}, jumunDetailId={}",
+                    user.getUserId(), jumunDetailId);
+
+            throw new AccessDeniedException(
+                    "해당 주문의 배송 정보를 수정할 권한이 없습니다.");
+        }
+
+        // 결제 상태 확인
+        if (!PaymentState.WAITING.equals(jumun.getPaymentState())) {
+            log.warn("배송 정보 수정 불가 상태 : jumunId={}, paymentState={}",
+                    jumun.getJumunId(), jumun.getPaymentState());
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "입금 전 주문만 배송 정보를 수정할 수 있습니다.");
+        }
+
+        // 배송 상태 확인
+        if (!ShippingState.WAITING.equals(jumunDetail.getShippingState())) {
+            log.warn("배송 정보 수정 불가 상태 : jumunDetailId={}, shippingState={}",
+                    jumunDetailId, jumunDetail.getShippingState());
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "배송 준비가 시작된 주문은 배송정보를 수정할 수 없습니다.");
+        }
+
+        // 변경사항이 있는 필드만 수정
+        if (deliveryInfoModifyDto.getReceiverName() != null) {
+            jumunDetail.setReceiverName(deliveryInfoModifyDto.getReceiverName());
+        }
+
+        if (deliveryInfoModifyDto.getReceiverContact() != null) {
+            jumunDetail.setReceiverContact(deliveryInfoModifyDto.getReceiverContact());
+        }
+
+        if (deliveryInfoModifyDto.getReceiverAddress() != null) {
+            jumunDetail.setReceiverAddress(deliveryInfoModifyDto.getReceiverAddress());
+        }
+
+        if (deliveryInfoModifyDto.getReceiverAddressDetail() != null) {
+            jumunDetail.setReceiverAddressDetail(deliveryInfoModifyDto.getReceiverAddressDetail());
+        }
+
+        if (deliveryInfoModifyDto.getShippingMessage() != null) {
+            jumunDetail.setShippingMessage(deliveryInfoModifyDto.getShippingMessage());
+        }
+
+        if (deliveryInfoModifyDto.getEntranceInstruction() != null) {
+            jumunDetail.setEntranceInstruction(deliveryInfoModifyDto.getEntranceInstruction());
+        }
     }
 
     // <---------------- Owner API ------------------>
@@ -383,5 +460,4 @@ public class JumunServiceImpl implements JumunService {
 
         return 1;
     }
-
 }

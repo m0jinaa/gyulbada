@@ -39,6 +39,8 @@ public class JumunDetail {
 
     private String shippingMessage;
 
+    private String entranceInstruction;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default

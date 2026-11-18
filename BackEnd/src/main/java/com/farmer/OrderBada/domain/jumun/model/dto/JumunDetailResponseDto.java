@@ -37,6 +37,8 @@ public class JumunDetailResponseDto {
 
     private String shippingMessage;
 
+    private String entranceInstruction;
+
     private ShippingState shippingState;
 
     public static JumunDetailResponseDto toDto(JumunDetail jumunDetail) {
@@ -52,6 +54,7 @@ public class JumunDetailResponseDto {
                 .price(jumunDetail.getPrice())
                 .amount(jumunDetail.getAmount())
                 .shippingMessage(jumunDetail.getShippingMessage())
+                .entranceInstruction(jumunDetail.getEntranceInstruction())
                 .shippingState(jumunDetail.getShippingState())
                 .build();
     }
