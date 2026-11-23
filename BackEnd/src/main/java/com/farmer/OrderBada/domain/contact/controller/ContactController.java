@@ -2,6 +2,8 @@ package com.farmer.OrderBada.domain.contact.controller;
 
 import com.farmer.OrderBada.domain.contact.model.dto.ContactDto;
 import com.farmer.OrderBada.domain.contact.service.ContactService;
+
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,7 +34,7 @@ public class ContactController {
     ContactService contactService;
 
     @GetMapping
-    @Tag(name = "연락처 목록 조회 API", description = "로그인한 유저가 가지고 있는 연락처 목록 조회")
+    @Operation(summary = "연락처 목록 조회 API", description = "로그인한 유저가 가지고 있는 연락처 목록 조회")
     public ResponseEntity<?> getContacts() {
         log.info("로그인한 유저의 연락처 목록 조회 시작");
 
@@ -57,7 +59,7 @@ public class ContactController {
     }
 
     @PostMapping
-    @Tag(name = "연락처 저장 API", description = "주소록 정보 받아서 로그인 유저의 주소록으로 추가")
+    @Operation(summary = "연락처 저장 API", description = "주소록 정보 받아서 로그인 유저의 주소록으로 추가")
     public ResponseEntity<?> addContact(@RequestBody ContactDto contactDto) {
         log.info("저장하려는 연락처 : {}", contactDto);
         Map<String, Object> resultMap = new HashMap<>();
@@ -88,7 +90,7 @@ public class ContactController {
     }
 
     @PutMapping
-    @Tag(name = "연락처 수정 API", description = "contactId와 userId 및 닉네임 중복 조회 후 수정")
+    @Operation(summary = "연락처 수정 API", description = "contactId와 userId 및 닉네임 중복 조회 후 수정")
     public ResponseEntity<?> modifyContact(@RequestBody ContactDto contactDto) {
         log.info("수정하고자하는 연락처 contactDto:{}", contactDto);
         HttpStatus status;
@@ -114,7 +116,7 @@ public class ContactController {
     }
 
     @DeleteMapping("/{contactId}")
-    @Tag(name = "연락처 삭제 API", description = "로그인된 userId와 contactId 검증 후  연락처 삭제")
+    @Operation(summary = "연락처 삭제 API", description = "로그인된 userId와 contactId 검증 후  연락처 삭제")
     public ResponseEntity<?> deleteContact(@PathVariable long contactId) {
         log.info("삭제하고자하는 연락처 contactId: {}", contactId);
 

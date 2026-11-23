@@ -23,6 +23,8 @@ public class ContactDto {
 
     String addressDetail;
 
+    String entranceInstruction;
+
     public static ContactDto toDto(Contact contact) {
         return ContactDto.builder()
                 .contactId(contact.getContactId())
@@ -32,6 +34,7 @@ public class ContactDto {
                 .phoneNumber2(contact.getPhoneNumber2())
                 .address(contact.getAddress())
                 .addressDetail(contact.getAddressDetail())
+                .entranceInstruction(contact.getEntranceInstruction())
                 .build();
     }
 

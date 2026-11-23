@@ -1,5 +1,6 @@
 package com.farmer.OrderBada.domain.jumun.service;
 
+import com.farmer.OrderBada.domain.jumun.model.dto.DeliveryInfoModifyDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunListResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunPaymentResponseDto;
@@ -19,6 +20,8 @@ public interface JumunService {
     JumunResponseDto getJumun(Long jumunId);
 
     void cancelJumun(Long jumunId);
+
+    void modifyDeliveryInfo(Long jumunDetailId, DeliveryInfoModifyDto deliveryInfoModifyDto);
 
     // Owner API
     List<JumunPaymentResponseDto> getJumunPaymentList(PaymentState paymentState);
