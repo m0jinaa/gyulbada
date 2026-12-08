@@ -15,6 +15,7 @@ import lombok.ToString;
 @ToString
 public class ShippingInfoRequestDto {
     private String trackingNumber;
+    private String carrier;
     private int amount;
-    
+
 }
