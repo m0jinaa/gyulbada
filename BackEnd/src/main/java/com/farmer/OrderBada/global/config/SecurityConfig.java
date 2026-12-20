@@ -18,6 +18,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import com.farmer.OrderBada.global.filter.RequestExecutionTimeFilter;
+
 import java.util.Arrays;
 import java.util.List;
 
@@ -52,8 +54,8 @@ public class SecurityConfig {
                                 .exceptionHandling(ex -> ex
                                                 .authenticationEntryPoint(authenticationEntryPoint)
                                                 .accessDeniedHandler(accessDeniedHandler))
-                                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
-
+                                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                                .addFilterBefore(requestExecutionTimeFilter(), JwtAuthenticationFilter.class);
                 return http.build();
         }
 
@@ -63,11 +65,18 @@ public class SecurityConfig {
                 configuration.setAllowedOrigins(List.of("http://localhost:3000")); // 운영 시 도메인 제한
                 configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
                 configuration.setAllowedHeaders(List.of("*"));
-                configuration.setExposedHeaders(Arrays.asList("Authorization", "Content-Type"));
+                // 요청 처리 시간 헤더 추가 -> 프론트엔드에서 처리 시간 확인 가능
+                configuration.setExposedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Execution-Time-Ms"));
                 configuration.setAllowCredentials(true);
                 configuration.setMaxAge(3600L);
                 UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
                 source.registerCorsConfiguration("/**", configuration);
                 return source;
+        }
+
+        // 요청 처리 시간 필터
+        @Bean
+        public RequestExecutionTimeFilter requestExecutionTimeFilter() {
+                return new RequestExecutionTimeFilter();
         }
 }
