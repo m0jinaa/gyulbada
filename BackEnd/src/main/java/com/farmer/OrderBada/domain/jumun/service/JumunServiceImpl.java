@@ -422,42 +422,59 @@ public class JumunServiceImpl implements JumunService {
 
     @Override
     @Transactional
-    public int setTrackingNumber(Long jumunDetailId, List<ShippingInfoRequestDto> shippingInfoRequestList) {
+    public void registerTrackingNumber(Long jumunDetailId, ShippingInfoRequestDto shippingInfoRequestDto) {
         // 주문번호로 주문 찾아와서 배송상태 상품준비중 -> 배송중 변경
+
+        User user = userService.getLoginedUser();
+
+        if (!OWNER.equals(user.getRole())) {
+            throw new AccessDeniedException("권한이 없습니다.");
+        }
 
         JumunDetail jumunDetail = jumunDetailRepository.findByJumunDetailId(jumunDetailId);
 
         if (jumunDetail == null) {
-            log.info("주문상세 찾을 수 없음 : jumunDetailId -> {}", jumunDetailId);
-            return 0;
+            log.warn("주문상세 찾을 수 없음 : jumunDetailId -> {}", jumunDetailId);
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "주문상세를 찾을 수 없습니다.");
         }
 
-        // 2. 요청값 검증
-        if (shippingInfoRequestList == null || shippingInfoRequestList.isEmpty()) {
-            log.info("운송장 정보가 존재하지 않음 jumunDetailId: {}", jumunDetailId);
-            return -1;
+        Jumun jumun = jumunDetail.getJumun();
+
+        if (PaymentState.WAITING.equals(jumun.getPaymentState())) {
+            log.info("결제되지 않은 주문 운송장 등록 시도 : jumunId -> {}", jumun.getJumunId());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "결제되지 않은 주문입니다.");
+        } else if (PaymentState.CANCELLED.equals(jumun.getPaymentState())) {
+            log.info("취소된 주문 운송장 등록 시도 : jumunId -> {}", jumun.getJumunId());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "취소된 주문입니다.");
+        } else if (PaymentState.REFUNDED.equals(jumun.getPaymentState())) {
+            log.info("환불된 주문 운송장 등록 시도 : jumunId -> {}", jumun.getJumunId());
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "환불된 주문입니다.");
         }
 
-        try {
-            // 해당하는 주문 찾기
-
-            ShippingInfo shippingInfo;
-
-            // 주문 당 박스 수에 맞춰서 운송장 번호 등록
-            for (ShippingInfoRequestDto shippingInfoRequestDto : shippingInfoRequestList) {
-                shippingInfo = ShippingInfo.builder()
-                        .jumunDetail(jumunDetail)
-                        .trackingNumber(shippingInfoRequestDto.getTrackingNumber())
-                        .amount(shippingInfoRequestDto.getAmount())
-                        .build();
-
-                shippingInfoRepository.save(shippingInfo);
-            }
-        } catch (Exception e) {
-            log.error("운송장번호 등록 과정에서 오류 : jumunDetailId -> {}", jumunDetailId);
-            return -2;
+        if (shippingInfoRequestDto.getAmount() <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "운송장 등록 수량은 1개 이상이어야 합니다.");
         }
 
-        return 1;
+        List<ShippingInfo> shippingInfoList = shippingInfoRepository.findByJumunDetail_JumunDetailId(jumunDetailId);
+
+        int total = shippingInfoList.stream().mapToInt(ShippingInfo::getAmount).sum();
+
+        if (total + shippingInfoRequestDto.getAmount() > jumunDetail.getAmount()) {
+            log.info("주문 수량보다 초과하여 운송장 등록 시도 : jumunDetailId -> {}", jumunDetailId);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "합계가 주문 수량을 초과합니다.");
+        } else if (total + shippingInfoRequestDto.getAmount() == jumunDetail.getAmount()) {
+            jumunDetail.setShippingState(ShippingState.SHIPPING);
+        } else {
+            jumunDetail.setShippingState(ShippingState.PARTIAL_SHIPPING);
+        }
+
+        ShippingInfo shippingInfo = ShippingInfo.builder()
+                .jumunDetail(jumunDetail)
+                .trackingNumber(shippingInfoRequestDto.getTrackingNumber())
+                .carrier(shippingInfoRequestDto.getCarrier())
+                .amount(shippingInfoRequestDto.getAmount())
+                .build();
+
+        shippingInfoRepository.save(shippingInfo);
     }
 }

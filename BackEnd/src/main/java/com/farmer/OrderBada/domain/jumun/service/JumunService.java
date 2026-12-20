@@ -30,6 +30,6 @@ public interface JumunService {
 
     List<ExcelDto> getJumunListForEmail(List<Long> idList);
 
-    int setTrackingNumber(Long orderId, List<ShippingInfoRequestDto> shippingInfoRequestList);
+    void registerTrackingNumber(Long orderId, ShippingInfoRequestDto shippingInfoRequestDto);
 
 }

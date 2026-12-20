@@ -16,6 +16,7 @@ public class ShippingInfo {
     @ManyToOne
     @JoinColumn(name = "jumunDetailId")
     private JumunDetail jumunDetail;
+    private String carrier;
     private String trackingNumber;
     private int amount;
 }

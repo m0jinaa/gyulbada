@@ -185,32 +185,26 @@ public class OwnerJumunController {
     @PostMapping("/{jumunDetailId}")
     @Operation(summary = "운송장 번호 등록", description = "운송장 목록 받아서 주문 상세에 등록")
     public ResponseEntity<?> setTrackingNumber(@PathVariable Long jumunDetailId,
-            @RequestBody List<ShippingInfoRequestDto> trackingNumberList) {
-        log.info("운송장 번호 등록 시도 : jumunDetailId={}, trackingNumberList={}", jumunDetailId, trackingNumberList);
+            @RequestBody ShippingInfoRequestDto shippingInfoRequestDto) {
+        log.info("운송장 번호 등록 시도 : jumunDetailId={}, shippingInfoRequestDto={}", jumunDetailId, shippingInfoRequestDto);
 
         Map<String, Object> resultMap = new HashMap<>();
-        HttpStatus status = HttpStatus.OK;
-
-        int ret;
+        HttpStatus status;
 
         try {
-            ret = jumunService.setTrackingNumber(jumunDetailId, trackingNumberList);
+            jumunService.registerTrackingNumber(jumunDetailId, shippingInfoRequestDto);
 
-            if (ret == 1) {
-                log.info("운송장 번호 등록 성공");
-                resultMap.put("message", SUCCESS);
-                status = HttpStatus.OK;
-            } else if (ret == 0) {
-                log.error("주문상세번호 존재하지 않음");
-                resultMap.put("message", "주문상세번호 존재하지 않음");
-                status = HttpStatus.BAD_REQUEST;
-            } else if (ret == -1) {
-                log.error("주문수량보다 초과");
-                resultMap.put("message", "주문수량보다 초과");
-                status = HttpStatus.BAD_REQUEST;
-            }
+            log.info("운송장 번호 등록 성공");
+            resultMap.put("message", SUCCESS);
+            status = HttpStatus.OK;
+
+        } catch (AccessDeniedException e) {
+            resultMap.put("message", e.getMessage());
+            status = HttpStatus.FORBIDDEN;
+        } catch (ResponseStatusException e) {
+            resultMap.put("message", e.getReason());
+            status = HttpStatus.valueOf(e.getStatusCode().value());
         } catch (Exception e) {
-            e.printStackTrace();
             log.error("운송장 번호 등록 실패 : {}", e);
             resultMap.put("message", e.getMessage());
             status = HttpStatus.INTERNAL_SERVER_ERROR;
