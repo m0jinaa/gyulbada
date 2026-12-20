@@ -26,12 +26,11 @@ public class JumunResponseDto {
     private LocalDateTime createdAt;
     private PaymentState paymentState;
 
-    public static JumunResponseDto toDto(Jumun jumun, List<JumunDetail> jumunDetailList) {
+    public static JumunResponseDto toDto(Jumun jumun, List<JumunDetailResponseDto> jumunDetailResponseDtoList) {
         return JumunResponseDto.builder()
                 .jumunId(jumun.getJumunId())
                 .createdAt(jumun.getDate())
-                .jumunDetailResponseDtoList(
-                        jumunDetailList.stream().map(JumunDetailResponseDto::toDto).toList())
+                .jumunDetailResponseDtoList(jumunDetailResponseDtoList)
                 .paymentState(jumun.getPaymentState())
                 .build();
     }
