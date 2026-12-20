@@ -43,6 +43,7 @@ springdoc:
   swagger-ui:
     operations-sorter: method
     tags-sorter: alpha
+    display-request-duration: true
 
 #환경변수
 example:
