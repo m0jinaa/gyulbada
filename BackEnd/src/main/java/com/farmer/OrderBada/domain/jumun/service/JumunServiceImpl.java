@@ -3,6 +3,7 @@ package com.farmer.OrderBada.domain.jumun.service;
 import com.farmer.OrderBada.domain.jumun.model.dto.DeliveryInfoModifyDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.ExcelDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunDetailRequestDto;
+import com.farmer.OrderBada.domain.jumun.model.dto.JumunDetailResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunListResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunPaymentResponseDto;
 import com.farmer.OrderBada.domain.jumun.model.dto.JumunRequestDto;
@@ -199,8 +200,19 @@ public class JumunServiceImpl implements JumunService {
             throw new IllegalStateException("주문 상세 정보가 존재하지 않습니다.");
         }
 
+        // JumunDetail 별로 ShippingInfo 조회해서 DTO로 변환
+        List<JumunDetailResponseDto> jumunDetailResponseDtoList = jumunDetailList.stream().map(detail -> {
+            List<ShippingInfo> shippingInfoList = shippingInfoRepository
+                    .findByJumunDetail_JumunDetailId(detail.getJumunDetailId());
+            return JumunDetailResponseDto.toDto(detail, shippingInfoList);
+        }).toList();
+
+        // 현재는 jumunDetail별로 다 조회쿼리를 사용하지만 이게 나은지
+        // jumunDetailIdList를 넘겨서 한번에 조회하는게 나은지 고민필요
+        // 일단은 현재 상태로 진행하되 나중에 테스트해서 나은 쪽으로 변경할 것
+
         // DTO로 변환해서 리턴
-        return JumunResponseDto.toDto(jumun, jumunDetailList);
+        return JumunResponseDto.toDto(jumun, jumunDetailResponseDtoList);
     }
 
     // 주문 취소

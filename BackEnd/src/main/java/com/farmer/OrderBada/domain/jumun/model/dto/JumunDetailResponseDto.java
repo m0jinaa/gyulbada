@@ -1,6 +1,9 @@
 package com.farmer.OrderBada.domain.jumun.model.dto;
 
+import java.util.List;
+
 import com.farmer.OrderBada.domain.jumun.model.entity.JumunDetail;
+import com.farmer.OrderBada.domain.jumun.model.entity.ShippingInfo;
 import com.farmer.OrderBada.domain.jumun.model.enums.ShippingState;
 import com.farmer.OrderBada.domain.product.model.dto.ProductSummaryDto;
 
@@ -41,7 +44,9 @@ public class JumunDetailResponseDto {
 
     private ShippingState shippingState;
 
-    public static JumunDetailResponseDto toDto(JumunDetail jumunDetail) {
+    private List<ShippingInfoResponseDto> shippingInfoList;
+
+    public static JumunDetailResponseDto toDto(JumunDetail jumunDetail, List<ShippingInfo> shippingInfoList) {
         return JumunDetailResponseDto.builder()
                 .jumunDetailId(jumunDetail.getJumunDetailId())
                 .receiverName(jumunDetail.getReceiverName())
@@ -56,6 +61,7 @@ public class JumunDetailResponseDto {
                 .shippingMessage(jumunDetail.getShippingMessage())
                 .entranceInstruction(jumunDetail.getEntranceInstruction())
                 .shippingState(jumunDetail.getShippingState())
+                .shippingInfoList(shippingInfoList.stream().map(ShippingInfoResponseDto::toDto).toList())
                 .build();
     }
 }
