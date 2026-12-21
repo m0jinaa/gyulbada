@@ -13,7 +13,7 @@ public class ShippingInfo {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Id
     private Long shippingInfoId;
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "jumunDetailId")
     private JumunDetail jumunDetail;
     private String carrier;
