@@ -9,4 +9,6 @@ import java.util.List;
 @Repository
 public interface ShippingInfoRepository extends JpaRepository<ShippingInfo, Long> {
     List<ShippingInfo> findByJumunDetail_JumunDetailId(long jumunDetailId);
+
+    List<ShippingInfo> findByJumunDetail_JumunDetailIdIn(List<Long> jumunDetailIdList);
 }
