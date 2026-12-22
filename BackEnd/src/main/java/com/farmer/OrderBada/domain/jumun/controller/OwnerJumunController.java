@@ -121,25 +121,6 @@ public class OwnerJumunController {
         return new ResponseEntity<>(resultMap, status);
     }
 
-    // 주문 상세 목록 조회
-
-    @GetMapping
-    @Operation(tags = "")
-    public ResponseEntity<?> getJumunList() {
-        log.info("주문 목록 가져오기");
-
-        Map<String, Object> resultMap = new HashMap<>();
-        HttpStatus status;
-
-        try {
-            status = HttpStatus.OK;
-        } catch (Exception e) {
-            status = HttpStatus.INTERNAL_SERVER_ERROR;
-        }
-
-        return new ResponseEntity<>(resultMap, status);
-    }
-
     // 배송 관련 API
 
     @PostMapping("/email")
