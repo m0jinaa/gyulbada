@@ -3,7 +3,6 @@ package com.farmer.OrderBada.domain.jumun.model.dto;
 import com.farmer.OrderBada.domain.jumun.model.entity.JumunDetail;
 import lombok.*;
 
-@ToString
 @Getter
 @Setter
 @NoArgsConstructor
@@ -21,14 +20,13 @@ public class ExcelDto {
     int productAmount;
     String shippingMessage;
 
-
-    public static ExcelDto toDto(JumunDetail jumunDetail){
+    public static ExcelDto toDto(JumunDetail jumunDetail) {
         return ExcelDto.builder().receiverName(jumunDetail.getReceiverName())
                 .receiverPhone(jumunDetail.getReceiverContact())
-                .receiverAddress(jumunDetail.getReceiverAddress()+" "+ jumunDetail.getReceiverAddressDetail())
+                .receiverAddress(jumunDetail.getReceiverAddress() + " " + jumunDetail.getReceiverAddressDetail())
                 .senderName(jumunDetail.getSenderName())
                 .senderPhone(jumunDetail.getSenderContact())
-                .senderAddress(jumunDetail.getSenderAddress()+" "+ jumunDetail.getSenderAddressDetail())
+                .senderAddress(jumunDetail.getSenderAddress() + " " + jumunDetail.getSenderAddressDetail())
                 .productName(jumunDetail.getProduct().getName())
                 .productAmount(jumunDetail.getAmount())
                 .shippingMessage(jumunDetail.getShippingMessage())

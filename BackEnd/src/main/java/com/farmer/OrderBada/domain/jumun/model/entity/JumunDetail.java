@@ -3,6 +3,8 @@ package com.farmer.OrderBada.domain.jumun.model.entity;
 import com.farmer.OrderBada.domain.jumun.model.enums.ShippingState;
 import com.farmer.OrderBada.domain.product.model.entity.Product;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
 @Entity
@@ -35,7 +37,9 @@ public class JumunDetail {
 
     private int price;
 
-    private int amount;
+    @NotNull
+    @Min(1)
+    private Integer amount;
 
     private String shippingMessage;
 

@@ -10,6 +10,7 @@ import com.farmer.OrderBada.domain.jumun.service.JumunService;
 import com.farmer.OrderBada.domain.jumun.service.MailService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -165,9 +166,10 @@ public class OwnerJumunController {
 
     @PostMapping("/{jumunDetailId}")
     @Operation(summary = "운송장 번호 등록", description = "운송장 목록 받아서 주문 상세에 등록")
-    public ResponseEntity<?> setTrackingNumber(@PathVariable Long jumunDetailId,
-            @RequestBody ShippingInfoRequestDto shippingInfoRequestDto) {
-        log.info("운송장 번호 등록 시도 : jumunDetailId={}, shippingInfoRequestDto={}", jumunDetailId, shippingInfoRequestDto);
+    public ResponseEntity<?> setTrackingNumber(
+            @PathVariable Long jumunDetailId,
+            @Valid @RequestBody ShippingInfoRequestDto shippingInfoRequestDto) {
+        log.info("운송장 번호 등록 시도 : jumunDetailId={}", jumunDetailId);
 
         Map<String, Object> resultMap = new HashMap<>();
         HttpStatus status;

@@ -227,12 +227,12 @@ public class JumunServiceImpl implements JumunService {
         // 로그인한 유저가 만든 주문의 아이디인지 확인하면서 조회
         Jumun jumun = jumunRepository.findByJumunId(jumunId);
 
-        log.info("취소하려는 주문 : jumun={}", jumun);
-
         if (jumun == null) {
             log.warn("주문 존재하지 않음 : jumunId={}", jumunId);
             throw new IllegalArgumentException("존재하지 않는 주문입니다.");
         }
+
+        log.info("주문 취소 요청 : jumunId={}, paymentState={}", jumun.getJumunId(), jumun.getPaymentState());
 
         if (!jumun.getBuyer().getUserId().equals(user.getUserId())) {
             log.warn("주문 취소 권한 없음 : userId={}, jumunId={}", user.getUserId(), jumunId);
@@ -242,6 +242,12 @@ public class JumunServiceImpl implements JumunService {
         if (PaymentState.CANCELLED.equals(jumun.getPaymentState())) {
             log.warn("이미 취소된 주문 : jumunId={}", jumunId);
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 취소 완료된 주문입니다.");
+        }
+
+        if (PaymentState.REFUNDED.equals(jumun.getPaymentState())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "환불 완료된 주문은 취소할 수 없습니다.");
         }
 
         if (PaymentState.PAID.equals(jumun.getPaymentState())) {
@@ -411,11 +417,19 @@ public class JumunServiceImpl implements JumunService {
         } else if (PaymentState.PAID.equals(jumun.getPaymentState())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 처리 완료된 주문입니다.");
         } else if (PaymentState.WAITING.equals(jumun.getPaymentState())) {
-            jumun.setPaymentState(PaymentState.PAID);
 
             List<JumunDetail> jumunDetailList = jumunDetailRepository.findByJumun_JumunId(jumunId);
 
-            // 이 주문에 속한 주문 상세들 배송상태도 변경
+            // 주문 상세 존재 여부 확인
+            if (jumunDetailList.isEmpty()) {
+                log.error("주문 상세 존재하지 않음 : jumunId={}", jumunId);
+                throw new IllegalStateException("주문 상세 정보가 존재하지 않습니다.");
+            }
+
+            // 결제 상태 변경
+            jumun.setPaymentState(PaymentState.PAID);
+
+            // 주문 상세 배송 상태 변경
             for (JumunDetail jumunDetail : jumunDetailList) {
                 jumunDetail.setShippingState(ShippingState.PREPARING);
             }
@@ -430,7 +444,8 @@ public class JumunServiceImpl implements JumunService {
 
         List<ExcelDto> ret = list.stream().map(o -> ExcelDto.toDto(o)).collect(Collectors.toList());
 
-        log.info("조회한 주문 정보:{}", ret);
+        log.info("택배사 발송용 주문 정보 조회 완료 : 조회 건수={}", ret.size());
+
         return ret;
     }
 
@@ -465,7 +480,20 @@ public class JumunServiceImpl implements JumunService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "환불된 주문입니다.");
         }
 
-        if (shippingInfoRequestDto.getAmount() <= 0) {
+        // 배송 상태 확인
+        ShippingState shippingState = jumunDetail.getShippingState();
+
+        if (!ShippingState.PREPARING.equals(shippingState)
+                && !ShippingState.PARTIAL_SHIPPING.equals(shippingState)) {
+            log.warn("운송장 등록 불가 상태 : jumunDetailId={}, shippingState={}",
+                    jumunDetailId, shippingState);
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "운송장을 등록할 수 없는 배송 상태입니다.");
+        }
+
+        if (shippingInfoRequestDto.getAmount() == null || shippingInfoRequestDto.getAmount() <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "운송장 등록 수량은 1개 이상이어야 합니다.");
         }
 
